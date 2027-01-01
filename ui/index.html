@@ -146,7 +146,7 @@ summary .help{float:left}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.10 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.11 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -208,7 +208,7 @@ summary .help{float:left}
     <div class="animLayer" id="layerBadge" data-layer="الشارة">جديد 🔥</div>
     <div class="animLayer" id="layerChar" data-layer="الشخصية">☕</div>
   </div>
-  <label>جيب صورة للتحريك<input type="file" id="animImgFile" accept="image/*,.jpg,.jpeg,.png,.webp"></label>
+  <button class="big" id="animImgBtn" type="button">🖼️ اختار صورة من المعرض</button><p class="small" id="animImgName">ما اخترتي حتى صورة بعد</p><input type="file" id="animImgFile" accept="image/*,.jpg,.jpeg,.png,.webp" style="display:none">
   <button class="big" id="geminiLayersBtn" style="margin:10px 0">🪄 فصل الطبقات عبر Google Gemini</button>
   <p class="small" id="geminiLayersInfo">كيستعمل مفتاح قسم «توليد الصور» من مركز المفاتيح — المفتاح كيبقى في هاتفك. إلا ما كانش مفتاح ولا النموذج ما جاوبش، غادي تبقى الطبقات المحلية.</p>
   <div class="row" id="animLayers"></div>
@@ -246,7 +246,7 @@ summary .help{float:left}
   <p>أي حاجة تولدت بالذكاء الاصطناعي ولا جبتها من هاتفك كتحفظ هنا مرة وحدة، وترجع تستعملها كمرجع بلا إعادة صنع ولا تحميل.</p>
   <input id="assetSearch" placeholder="قلب في الأصول…">
   <div class="row" id="assetFilters"></div>
-  <label>زيد ملف من هاتفك<input type="file" id="assetFile" multiple></label>
+  <div class="row"><button class="big" id="assetPickBtn" type="button" style="flex:1">📁 اختار من المعرض / الملفات</button></div><p class="small">فيديو، صورة ولا صوت — كيتحفظ في هاتفك وترجع تستعملو بلا إعادة تحميل.</p><input type="file" id="assetFile" multiple accept="video/*,image/*,audio/*" style="display:none">
   <div id="assets"></div></div>
 </section>
 
@@ -264,7 +264,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.10 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.11 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -456,6 +456,9 @@ $("nextBtn").onclick=()=>{const v=$("preview");if(v.duration)v.currentTime=Math.
 $("preview").addEventListener("timeupdate",syncPlayhead);
 $("preview").addEventListener("play",syncPlayhead);
 $("preview").addEventListener("pause",syncPlayhead);
+$("preview").addEventListener("play",kfSyncLoop);
+$("preview").addEventListener("seeked",()=>kfApplyAt($("preview").currentTime||0));
+$("preview").addEventListener("timeupdate",()=>{if($("preview").paused)kfApplyAt($("preview").currentTime||0)});
 let mainVideoFile=null,mainVideoURL=null;
 function typedBlob(file,kind){
   if(file.type)return file;
@@ -823,18 +826,25 @@ function shortcutAction(sc,action,label){
   $("scApply").onclick=()=>{
     const txt=($("scText").value||"").trim(),sec=Math.max(1,+$("scSec").value||5);
     const clipLabel=(sc.name+(txt?": "+txt:"")).slice(0,64);
+    const section=sc.id==="music"?(label.includes("تعليق")?"voice":"music")
+      :sc.id==="caption"||sc.id==="text"?"text"
+      :action==="textImage"?"image":"video";
+    if(isAI){try{requireAI(section)}catch(e){toast("⚠️ "+e.message);return}}
     closeModal();
     runGeneration(label,GEN_STAGES,async()=>{
-      if(sc.id==="music"&&label.includes("موسيقى")){
-        const mood=txt.includes("حماس")?"حماسية":txt.includes("رمضان")?"رمضانية":txt.includes("مرح")?"مرحة":"هادئة";
-        const r=await createMusicClip({label:"موسيقى مولدة داخل الهاتف: "+mood,sec:Math.max(sec,6),mood,volume:.5,icon:"🎵",name:"موسيقى"});
+      if(isAI&&sc.id==="music"&&label.includes("موسيقى")){
+        const plan=await geminiText("music","أنت ملحن. اقترح مزاجاً واحداً فقط من: هادئة، حماسية، رمضانية، مرحة، لموسيقى خلفية فيديو قصير حول: "+(txt||"أخبار السوق")+". جاوب بكلمة المزاج فقط.");
+        const mood=["حماسية","رمضانية","مرحة","هادئة"].find(m=>plan.text.includes(m))||"هادئة";
+        const r=await createMusicClip({label:"موسيقى Gemini ("+plan.model+"): "+mood,sec:Math.max(sec,6),mood,volume:.5,icon:"🎵",name:"موسيقى"});
         try{await playClipAudio(r.clip)}catch(e){}
-        toast("تزادت الموسيقى وكتسمع دابا 🎵");return r;
+        toast("Gemini اختار المزاج وتولدات الموسيقى 🎵");return r;
       }
-      if(sc.id==="music"&&label.includes("تعليق")){
+      if(isAI&&sc.id==="music"&&label.includes("تعليق")){
         if(!txt)throw new Error("اكتب نص التعليق الصوتي أولاً");
-        const r=addClip(sc.track,"تعليق صوتي: "+txt,sec,"🎙️","تعليق صوتي",{kind:"voice",text:txt});
-        speakText(txt);toast("تزاد التعليق الصوتي وبان في التايملاين 🎙️");return r;
+        const v=await geminiVoice(txt);
+        const r=addOwnTrack("🎙️","تعليق صوتي","Gemini: "+txt,sec,{kind:"audio",assetId:v.assetId,text:txt,model:v.model,volume:.95});
+        try{await playClipAudio(r.clip)}catch(e){}
+        toast("تولد التعليق بصوت Gemini 🎙️");return r;
       }
       if(sc.id==="music"){
         const r=addClip(sc.track,"خفض الموسيقى تحت الصوت",sec,"🔉","صوت",{kind:"ducking",amount:70});
@@ -842,19 +852,29 @@ function shortcutAction(sc,action,label){
         toast("تطبق الخفض على موسيقى التايملاين 🔉");return r;
       }
       if(action==="textImage"){
-        const r=await createPosterClip(txt||"أخبار السوق",sec);
-        toast("تصاوبات الصورة وتزادت للتايملاين 🖼️");return r;
+        const img=await geminiImage("image","Vertical 9:16 poster/scene, bright, no watermark. Text/title: "+(txt||"أخبار السوق")+". Large clear Arabic title at top, empty bottom area.");
+        const r=addOwnTrack("🖼️","صورة Gemini",txt||"صورة مولدة",sec,{kind:"image",text:txt,assetId:img.assetId,model:img.model});
+        toast("تولدات الصورة بـGemini وتزادت 🖼️");return r;
       }
-      if(action==="textVideo"){
-        if(!txt)throw new Error("اكتب النص أولاً");
-        const r=addClip(0,"مشهد نصي: "+txt,sec,"🎞️","فيديو",{kind:"text",text:txt});
+      if(isAI&&(action==="textVideo"||sc.id==="generate"||sc.id==="video")){
+        if(!txt)throw new Error("اكتب وصف المشهد أولاً");
+        const img=await geminiImage("video","Vertical 9:16 cinematic video scene still, bright daylight, full-body characters standing, empty bottom third, no text, no watermark. Scene: "+txt);
+        const r=addOwnTrack("🎞️","مشهد Gemini",txt,sec,{kind:"image",text:txt,assetId:img.assetId,model:img.model});
         setPreviewCaption(txt);applyVisualEffect("Zoom");
-        toast("تزاد المشهد النصي وبان في المعاينة والتايملاين 🎞️");return r;
+        toast("تولد المشهد بـGemini وتزاد للتايملاين 🎞️");return r;
       }
-      if(isAI&&sc.id==="generate")
-        throw new Error("توليد الفيديو بالذكاء ما مربوطش بمفتاح خدام بعد — ما تزاد حتى مقطع وهمي");
+      if(isAI&&(sc.id==="caption"||sc.id==="text")){
+        const src=txt||(current&&current.script)||"";
+        if(!src)throw new Error("اكتب النص/السيناريو أولاً باش Gemini يصنع منو");
+        const out=await geminiText("text",(sc.id==="caption"
+          ?"صنع كابشن قصير بالدارجة المغربية من هاد النص، سطر واحد، بلا هاشتاغات:\n"
+          :"اقترح عنوان/نص شاشة قصير بالدارجة المغربية، سطر واحد، على حساب هاد الكابشن:\n")+src);
+        const line=out.text.split(/\n/).filter(Boolean)[0].slice(0,120);
+        const r=addClip(sc.track,(sc.id==="caption"?"كابشن Gemini: ":"نص Gemini: ")+line,sec,sc.icon,sc.name,{kind:sc.id==="caption"?"caption":"text",text:line,model:out.model});
+        setPreviewCaption(line);toast("صنع Gemini النص وتزاد للتايملاين 🤖");return r;
+      }
       const kind=sc.id==="caption"?"caption":sc.id==="text"?"text":"feature";
-      const r=addClip(sc.track,(isAI?"🤖 ":"")+clipLabel,sec,sc.icon,sc.name,{kind,text:txt||clipLabel});
+      const r=addClip(sc.track,clipLabel,sec,sc.icon,sc.name,{kind,text:txt||clipLabel});
       if(kind==="caption"||kind==="text")setPreviewCaption(txt||clipLabel);
       toast("تزاد وبان في التايملاين ✅");return r;
     });
@@ -952,6 +972,33 @@ function playKeyframes(target,points,sec){
   }
   return true;
 }
+
+/* Keyframes أثناء تشغيل الفيديو: تحويل المعاينة حسب وقت التشغيل */
+let kfRaf=null;
+function kfInterp(points,t){
+  const pts=[...points].sort((a,b)=>a.t-b.t);
+  if(t<=pts[0].t)return pts[0];
+  if(t>=pts[pts.length-1].t)return pts[pts.length-1];
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];
+    if(t>=a.t&&t<=b.t){const f=(t-a.t)/Math.max(.001,b.t-a.t),e=f*f*(3-2*f);
+      const L=k=>(a[k]??0)+(((b[k]??0)-(a[k]??0))*e);
+      return{t,zoom:L("zoom"),x:L("x"),y:L("y"),rot:L("rot"),opacity:a.opacity==null&&b.opacity==null?100:L("opacity")}}}
+  return pts[pts.length-1];
+}
+function kfClips(){ensureProject();return current.tracks.flatMap(tr=>tr.clips).filter(c=>c&&c.kind==="keyframes"&&c.points&&c.points.length>=2)}
+function kfApplyAt(t){
+  kfClips().forEach(c=>{const el=kfTargetEl(c.target||"video");if(!el)return;
+    const pt=kfInterp(c.points,Math.min(t,c.sec||t));
+    el.style.transform=kfTransform(pt);el.style.opacity=(pt.opacity??100)/100;
+    if(el.id==="preview"){const poster=$("previewPoster");
+      if(poster){poster.style.transform=kfTransform(pt);poster.style.opacity=(pt.opacity??100)/100}}});
+}
+function kfSyncLoop(){
+  cancelAnimationFrame(kfRaf);
+  const step=()=>{const v=$("preview");kfApplyAt(v.currentTime||0);
+    if(!v.paused&&!v.ended)kfRaf=requestAnimationFrame(step)};
+  kfRaf=requestAnimationFrame(step);
+}
 function kfReadPoint(){
   return {t:Math.max(0,+$("kfTime").value||0),zoom:+$("kfZoom").value||100,
     x:+$("kfX").value||0,y:+$("kfY").value||0,rot:+$("kfRot").value||0,
@@ -1002,9 +1049,15 @@ function openKeyframes(target){
     kfDraft.sort((a,b)=>a.t-b.t);kfRenderPoints();
     toast("تزادت نقطة ◆ في "+pt.t+"ث بزوم "+pt.zoom+"%");
   };
-  $("kfPreview").onclick=()=>{
-    try{playKeyframes(kfTarget,kfDraft,+$("kfSec").value||4);toast("كتعاين الحركة ◆")}
-    catch(e){toast("⚠️ "+e.message)}};
+  $("kfPreview").onclick=async()=>{
+    const pts=[...kfDraft],sec=+$("kfSec").value||4,tgt=kfTarget;
+    if(pts.length<2)return toast("⚠️ خاص جوج نقاط حركة على الأقل ◆");
+    closeModal();go("editor");
+    document.querySelector(".previewWrap").scrollIntoView({behavior:"smooth",block:"center"});
+    const v=$("preview");
+    try{if(v.src){v.currentTime=0;await v.play()}}catch(e){}
+    playKeyframes(tgt,pts,sec);
+    toast("كتعاين الحركة ◆ شوف المعاينة الفوق")};
   $("kfClear").onclick=()=>{kfDraft=[];kfRenderPoints();
     const el=kfTargetEl(kfTarget);if(el){el.style.transform="";el.style.opacity=""}};
   $("kfApply").onclick=()=>{
@@ -1017,7 +1070,7 @@ function openKeyframes(target){
       const r=addOwnTrack("◆","نقاط الحركة",
         "Keyframes "+names[tgt]+": "+points.length+" نقاط، زوم "+points[0].zoom+"%←"+points[points.length-1].zoom+"%",
         sec,{kind:"keyframes",target:tgt,points});
-      toast("تطبقات نقاط الحركة وبانت في التايملاين ◆");return r;
+      toast("تطبقات نقاط الحركة — اضغط ▶️ وغادي تتحرك مع الفيديو ◆");return r;
     });
   };
 }
@@ -1051,10 +1104,12 @@ function openShortcut(sc){
         "<button class='btn sky' id='aiFxApply' style='width:100%'>🤖 ولّد وزيد للتايملاين</button>"+
         "<p class='small'>كيستعمل مفتاح قسم المؤثرات من مركز المفاتيح، والنتيجة كتحفظ في الأصول.</p>");
       $("aiFxApply").onclick=()=>{const txt=($("aiFxText").value||"").trim(),sec=Math.max(1,+$("aiFxSec").value||3);
+        try{requireAI("effects")}catch(e){toast("⚠️ "+e.message);return}
         closeModal();runGeneration("مؤثر بالذكاء: "+name,GEN_STAGES,async()=>{
-          const k=(keys.effects||{}).key;
-          if(!k)throw new Error("ما كاينش مفتاح قسم المؤثرات — دخل مفتاحك في مركز المفاتيح، ولا استعمل المؤثرات الداخلية");
-          throw new Error("مفتاح المؤثرات محفوظ، ولكن خدمة توليد المؤثرات بالذكاء ما مربوطاش بعد — ما تزاد حتى مقطع وهمي");
+          const img=await geminiImage("effects","Create a vertical 9:16 visual effect overlay/scene for a short video: "+name+". "+(txt||"")+". Bright daylight, no text, no watermark.");
+          applyVisualEffect(name);
+          const r=addOwnTrack("🤖","مؤثرات بالذكاء",name+(txt?": "+txt:""),sec,{kind:"image",assetId:img.assetId,model:img.model});
+          toast("تولد المؤثر بـGemini وتزاد للتايملاين 🤖");return r;
         })};
     });
     return;
@@ -1125,6 +1180,64 @@ document.querySelectorAll("h2").forEach(h=>{const t=h.textContent.trim();if(HELP
 document.querySelectorAll(".tile").forEach(tile=>{const t=tile.textContent.trim().replace(/^[^؀-ۿ]+/,"");const key=Object.keys(HELP).find(k=>t.includes(k));if(key){const b=document.createElement("button");b.className="help";b.textContent="؟";b.onclick=e=>{e.stopPropagation();showHelp(key)};tile.appendChild(b)}});
 
 /* مؤشر تقدم التوليد: نسبة + مراحل + إلغاء + وقت */
+
+/* ===== Gemini حقيقي بمفتاح القسم — بلا نجاح وهمي ===== */
+const AI_SECTION={text:"text",caption:"text",script:"text",voice:"voice",image:"image",music:"music",video:"video",motion:"motion",effects:"effects",layers:"image"};
+const AI_DEFAULT_MODEL={text:"gemini-2.5-flash",voice:"gemini-2.5-flash-preview-tts",image:"gemini-nano-banana-3",music:"gemini-2.5-flash",video:"gemini-nano-banana-3",motion:"gemini-2.5-flash",effects:"gemini-2.5-flash"};
+function aiCfg(section){const c=(typeof keys!=="undefined"&&keys[section])||{};return{key:(c.key||"").trim(),model:(c.model||"").trim()||AI_DEFAULT_MODEL[section]||"gemini-2.5-flash"}}
+function requireAI(section){const c=aiCfg(section);if(!c.key)throw new Error("ما كاينش مفتاح قسم «"+section+"» — دخلو في مركز المفاتيح واضغط «اختبر الاتصال»، عاد ولّد. ما بدا حتى تقدم وهمي.");return c}
+async function geminiCall(section,prompt,opts={}){
+  const c=requireAI(section);
+  const body={contents:[{parts:[{text:prompt},...(opts.parts||[])]}]};
+  if(opts.config)body.generationConfig=opts.config;
+  let resp;
+  try{resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.model)+":generateContent",
+    {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify(body)})}
+  catch(e){throw new Error("ما وصلناش لـGemini — تحقق من الإنترنت ("+e.message+")")}
+  const json=await resp.json().catch(()=>({}));
+  if(!resp.ok)throw new Error("Gemini رفض الطلب HTTP "+resp.status+": "+((json.error||{}).message||"تحقق من المفتاح/النموذج في مركز المفاتيح"));
+  const parts=((json.candidates||[])[0]||{}).content?.parts||[];
+  if(!parts.length)throw new Error("Gemini رجع بلا نتيجة — ما تزاد والو");
+  return{parts,model:c.model,json};
+}
+async function geminiText(section,prompt){
+  const r=await geminiCall(section,prompt);
+  const t=r.parts.map(x=>x.text||"").join("").trim();
+  if(!t)throw new Error("Gemini ما رجع حتى نص — ما تزاد والو");
+  return{text:t,model:r.model};
+}
+async function geminiImage(section,prompt){
+  const r=await geminiCall(section,prompt,{config:{responseModalities:["IMAGE","TEXT"]}});
+  const img=r.parts.map(x=>x.inlineData||x.inline_data).find(d=>d&&d.data);
+  if(!img)throw new Error("النموذج ما رجع حتى صورة — جرّب نموذج صور في مركز المفاتيح. ما تزاد والو");
+  const bin=atob(img.data),arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  const mime=img.mimeType||img.mime_type||"image/png";
+  const file=new File([arr],"gemini-"+Date.now()+".png",{type:mime});
+  const assetId=await saveAsset(file,"صورة");
+  return{file,assetId,model:r.model};
+}
+async function geminiVoice(text,voiceName){
+  const c=requireAI("voice");
+  const r=await geminiCall("voice","Say in clear Moroccan Darija, calm narrator: "+text,
+    {config:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voiceName||"Charon"}}}}});
+  const aud=r.parts.map(x=>x.inlineData||x.inline_data).find(d=>d&&d.data);
+  if(!aud)throw new Error("نموذج الصوت ما رجع حتى صوت — تحقق من نموذج TTS في قسم الصوت. ما تزاد والو");
+  const bin=atob(aud.data),arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  const mime=aud.mimeType||aud.mime_type||"audio/wav";
+  let blob;
+  if(mime.includes("wav")||mime.includes("mpeg")||mime.includes("mp3"))blob=new Blob([arr],{type:mime});
+  else{ /* PCM 24kHz 16bit -> WAV */
+    const samples=new Float32Array(arr.length/2),dv=new DataView(arr.buffer);
+    for(let i=0;i<samples.length;i++)samples[i]=dv.getInt16(i*2,true)/32767;
+    blob=wavBlob(samples,24000);
+  }
+  const file=new File([blob],"تعليق-gemini-"+Date.now()+".wav",{type:"audio/wav"});
+  const assetId=await saveAsset(file,"صوت");
+  return{file,assetId,model:c.model};
+}
+
 let genTimer=null,genCancelled=false;
 async function runGeneration(title,stages,work){
   genCancelled=false;let pct=1;const t0=Date.now();
@@ -1181,18 +1294,23 @@ function openFeature(name){if(name==="نقاط الحركة Keyframes"){openKeyf
   const sel=(($("fSel")||{}).value||"").trim();
   const range=+(($("fRange")||{}).value||0);
   const sec=Math.max(1,+$("fSec").value||4);
+  const aiFeat={"الموسيقى الخلفية":"music","التعليق الصوتي":"voice"}[name];
+  if(aiFeat){try{requireAI(aiFeat)}catch(e){toast("⚠️ "+e.message);return}}
   closeModal();
   runGeneration("تطبيق «"+name+"»",GEN_STAGES,async()=>{
     if(name==="الموسيقى الخلفية"){
-      const mood=sel||"هادئة",vol=Math.max(.08,(range||25)/100);
+      const plan=await geminiText("music","اقترح مزاجاً واحداً فقط من: هادئة، حماسية، رمضانية، مرحة، لموسيقى "+(sel||"هادئة")+" لفيديو أخبار السوق. جاوب بكلمة واحدة.");
+      const mood=["حماسية","رمضانية","مرحة","هادئة"].find(m=>plan.text.includes(m))||sel||"هادئة",vol=Math.max(.08,(range||25)/100);
       const r=await createMusicClip({label:"موسيقى خلفية "+mood,sec:Math.max(sec,8),mood,volume:vol,icon:"🎵",name:"موسيقى"});
       try{await playClipAudio(r.clip)}catch(e){}
       toast("تزادت الموسيقى وكتسمع دابا 🎵");return r;
     }
     if(name==="التعليق الصوتي"){
       if(!txt)throw new Error("اكتب نص التعليق الصوتي أولاً");
-      const r=addClip(5,"تعليق صوتي: "+txt,sec,"🎙️","تعليق صوتي",{kind:"voice",text:txt,voice:sel});
-      speakText(txt);toast("تزاد التعليق الصوتي وبان في التايملاين 🎙️");return r;
+      const v=await geminiVoice(txt,sel.includes("نسائي")?"Kore":"Charon");
+      const r=addOwnTrack("🎙️","تعليق صوتي","Gemini: "+txt,sec,{kind:"audio",assetId:v.assetId,text:txt,model:v.model,volume:.95});
+      try{await playClipAudio(r.clip)}catch(e){}
+      toast("تولد التعليق بصوت Gemini 🎙️");return r;
     }
     if(name==="المؤثرات الصوتية"){
       const r=await createSfxClip({label:"مؤثر صوتي: "+(sel||"تنبيه"),sec:Math.max(sec,2),sfx:sel||"تنبيه"});
@@ -1255,11 +1373,24 @@ let keys=store.get("keys",{});
 $("keys").innerHTML=keySections.map(s=>'<details class="group"><summary>'+s[1]+'</summary><div class="in">'+
  '<label>المفتاح (كيبقى في هاتفك)<input type="password" data-key="'+s[0]+'" value="'+esc((keys[s[0]]||{}).key||"")+'" placeholder="الصق المفتاح هنا"></label>'+
  '<label>النموذج<input data-model="'+s[0]+'" value="'+esc((keys[s[0]]||{}).model||"")+'" placeholder="اسم النموذج"></label>'+
- '<button class="btn sky" data-savekey="'+s[0]+'">حفظ</button></div></details>').join("");
+ '<div class="row"><button class="btn sky" data-savekey="'+s[0]+'" style="flex:1">💾 حفظ</button><button class="btn" data-testkey="'+s[0]+'" style="flex:1">🔌 اختبر الاتصال</button></div><p class="small" data-keystatus="'+s[0]+'"></p></div></details>').join("");
 document.querySelectorAll("#keys summary").forEach(sum=>{const t=sum.textContent.trim();const b=document.createElement("button");b.className="help";b.textContent="؟";b.onclick=e=>{e.preventDefault();e.stopPropagation();openModal("؟ "+t,"<p>هاد القسم عندو مفتاحو ونموذجو بوحدو، منعزل على الأقسام الأخرى، وكيبقى غير في هاتفك.</p><button class='btn sky' style='width:100%' onclick='closeModal()'>فهمت ✅</button>")};sum.appendChild(b)});
-document.querySelectorAll("[data-savekey]").forEach(b=>b.onclick=()=>{const s=b.dataset.savekey;
-  keys[s]={key:document.querySelector('[data-key="'+s+'"]').value.trim(),model:document.querySelector('[data-model="'+s+'"]').value.trim()};
-  store.set("keys",keys);toast("تحفظ مفتاح القسم في هاتفك 🔑")});
+function saveKeySection(s){keys[s]={key:document.querySelector('[data-key="'+s+'"]').value.trim(),model:document.querySelector('[data-model="'+s+'"]').value.trim()};store.set("keys",keys);return keys[s]}
+document.querySelectorAll("[data-savekey]").forEach(b=>b.onclick=()=>{saveKeySection(b.dataset.savekey);toast("تحفظ مفتاح القسم في هاتفك 🔑")});
+document.querySelectorAll("[data-testkey]").forEach(b=>b.onclick=async()=>{const s=b.dataset.testkey;saveKeySection(s);
+  const st=document.querySelector('[data-keystatus="'+s+'"]');const c=aiCfg(s);
+  if(!c.key){st.textContent="⚠️ ما كاينش مفتاح — الصق المفتاح أولاً";return}
+  st.textContent="⏳ كنختبر الاتصال بـGemini…";b.disabled=true;
+  try{const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=50",{headers:{"x-goog-api-key":c.key}});
+    const json=await resp.json().catch(()=>({}));
+    if(!resp.ok)throw new Error("HTTP "+resp.status+": "+((json.error||{}).message||"المفتاح مرفوض"));
+    const models=(json.models||[]).map(m=>(m.name||"").replace("models/","")).filter(Boolean);
+    if(!models.length)throw new Error("الاتصال وصل ولكن ما كاين حتى نموذج متاح لهاد المفتاح");
+    const has=models.includes(c.model);
+    st.textContent="✅ الاتصال خدام — "+models.length+" نموذج متاح. النموذج المختار "+c.model+(has?" موجود ✅":" ⚠️ ما بانش في القائمة، جرّب واحد من: "+models.slice(0,5).join("، "));
+    toast("✅ مفتاح "+s+" خدام");
+  }catch(e){st.textContent="❌ فشل الاتصال: "+e.message;toast("❌ "+e.message)}
+  b.disabled=false});
 
 /* مركز حفظ الأصول IndexedDB */
 let db=null;
@@ -1284,6 +1415,7 @@ $("assetFilters").innerHTML=assetTypes.map(t=>'<button class="chip'+(t==="الك
 document.querySelectorAll("[data-af]").forEach(b=>b.onclick=()=>{assetFilter=b.dataset.af;
   document.querySelectorAll("[data-af]").forEach(x=>x.classList.toggle("on",x===b));renderAssets()});
 $("assetSearch").oninput=renderAssets;
+$("assetPickBtn").onclick=()=>$("assetFile").click();
 $("assetFile").onchange=e=>{[...e.target.files].forEach(f=>saveAsset(f,f.type.startsWith("video")?"فيديو":f.type.startsWith("audio")?"صوت":f.type.startsWith("image")?"صورة":"مؤثر"));toast("تحفظات الأصول في الهاتف 🗄️")};
 function renderAssets(){
   if(!db){$("assets").innerHTML="<p>قاعدة الأصول ما تفتحاتش في هاد البيئة.</p>";return}
@@ -1307,20 +1439,20 @@ function renderAssets(){
   };
 }
 
-/* ===== التصدير v0.1.10: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
+/* ===== التصدير v0.1.11: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
 const presets=[["TikTok 9:16","1080x1920"],["YT Short 9:16","1080x1920"],["YouTube 16:9","1920x1080"],["Instagram 1:1","1080x1080"],["4K HDR","2160x3840"]];
 let preset=presets[0];
 $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" on":"")+'" data-preset="'+i+'">'+p[0]+'</button>').join("");
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.10",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.11",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.10 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.11 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
@@ -1535,7 +1667,8 @@ $("animPresets").innerHTML=ANIM_PRESETS.map((a,i)=>'<button class="chip'+(i===0?
 document.querySelectorAll("#animPresets .chip").forEach(c=>c.onclick=()=>{animPreset=c.dataset.anim;
  document.querySelectorAll("#animPresets .chip").forEach(x=>x.classList.toggle("on",x===c));previewAnim()});
 let animImgURL=null,animImgBlob=null;
-$("animImgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;animImgBlob=f;const img=$("layerImg");
+$("animImgBtn").onclick=()=>$("animImgFile").click();
+$("animImgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;$("animImgName").textContent="✅ "+f.name;animImgBlob=f;const img=$("layerImg");
  if(animImgURL)URL.revokeObjectURL(animImgURL);
  animImgURL=URL.createObjectURL(typedBlob(f,"image"));
  img.onload=()=>{img.style.display="block";$("animStage").classList.add("hasImg");animSel("layerImg");toast("بانت الصورة كاملة، دابا اختار الحركة 🖼️")};
