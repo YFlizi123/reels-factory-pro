@@ -91,7 +91,7 @@ summary .help{float:left}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.4 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.5 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -168,8 +168,16 @@ summary .help{float:left}
   <div id="groups"></div>
   <div class="card"><h2>📤 التصدير</h2>
     <div class="row" id="exportPresets"></div>
-    <p class="warn">⚠️ بصراحة في v0.1.4 Pro: التصدير كيصدّر خطة مونتاج كاملة JSON + أمر FFmpeg للتركيب في الحاسوب. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية في محرك Rust.</p>
-    <button class="big" id="exportBtn">شارك خطة المونتاج</button>
+    <p>🎬 <b>تصدير MP4 مباشر داخل الهاتف:</b> كيركّب الفيديو الرئيسي + العنوان + الكابشن من الخط الزمني، بمؤشر تقدم وإلغاء، ومن بعد تقدر تحفظو ولا تشاركو. التصدير كيتم في الوقت الحقيقي (فيديو 30 ثانية كياخد تقريباً 30 ثانية).</p>
+    <p class="small" id="exportSupport">كنتحقق من دعم MP4 في هاد الجهاز…</p>
+    <button class="big" id="mp4ExportBtn">🎬 صدّر MP4 دابا</button>
+    <div id="exportResult" style="display:none;margin-top:12px">
+      <video id="exportPreview" controls playsinline style="width:100%;aspect-ratio:9/16;max-height:46vh;object-fit:contain;background:#000;border-radius:16px"></video>
+      <p class="small" id="exportInfo"></p>
+      <div class="row"><button class="btn sky" id="exportShareBtn" style="flex:1">📤 شارك الفيديو</button>
+      <button class="btn" id="exportSaveBtn" style="flex:1">💾 حفظ / تحميل</button></div>
+    </div>
+    <button class="btn" id="exportBtn" style="width:100%;margin-top:10px">شارك خطة المونتاج JSON + FFmpeg (بديل)</button>
     <details style="margin-top:10px"><summary>تفاصيل تقنية</summary><pre id="exportOut"></pre></details>
   </div>
 </section>
@@ -198,7 +206,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.4 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.5 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -324,7 +332,8 @@ $("dupClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أو�
 $("delClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أولاً");current.tracks[selClip[0]].clips.splice(selClip[1],1);selClip=null;saveProjects();loadTimeline()};
 $("addTrackBtn").onclick=()=>{current.tracks.push({name:"🎚️ مسار "+(current.tracks.length+1),cls:"t"+(1+current.tracks.length%5),clips:[{label:"جديد",sec:4}]});saveProjects();loadTimeline()};
 $("playBtn").onclick=()=>{const v=$("preview");if(v.src){v.paused?v.play():v.pause()}else toast("جيب فيديو رئيسي أولاً")};
-$("mainVideo").onchange=e=>{const f=e.target.files[0];if(!f)return;$("preview").src=URL.createObjectURL(f);saveAsset(f,"فيديو");toast("تحمّل الفيديو وتحفظ في الأصول ✅")};
+let mainVideoFile=null;
+$("mainVideo").onchange=e=>{const f=e.target.files[0];if(!f)return;mainVideoFile=f;$("preview").src=URL.createObjectURL(f);saveAsset(f,"فيديو");toast("تحمّل الفيديو وتحفظ في الأصول ✅")};
 
 /* خصائص مجمعة كتنبسط */
 const groups=[
@@ -346,7 +355,7 @@ const HELP={
 "🔖 ذكرني":"الأفكار اللي عجباتك وحفظتيها، باش ترجع ليها من بعد وما تضيعش.",
 "📁 مشاريعي":"جميع مشاريعك محفوظة في هاتفك. اضغط افتح باش تكمل التعديل.",
 "🎞️ المحرر الاحترافي":"هنا كتعدل الفيديو: معاينة، مسارات، مقاطع. اضغط على مقطع باش تختارو وتكررو ولا تحذفو.",
-"📤 التصدير":"اختار مقاس المنصة وشارك خطة المونتاج. التصدير المباشر MP4 هو الخطوة الجاية.",
+"📤 التصدير":"اختار مقاس المنصة واضغط «صدّر MP4 دابا»: الفيديو كيتركب داخل هاتفك بالعنوان والكابشن، مع نسبة التقدم وإمكانية الإلغاء، ومن بعد الحفظ ولا المشاركة. خطة JSON + FFmpeg باقية كبديل.",
 "🗄️ مركز حفظ الأصول":"أي صورة ولا صوت ولا فيديو تحفظ هنا مرة وحدة ويرجع للمشروع بلا إعادة صنع.",
 "🔑 مركز المفاتيح":"كل قسم عندو مفتاحو بوحدو. المفاتيح كتبقى غير في هاتفك.",
 "⚙️ الإعدادات":"الثيم واسم القناة. الثيم كيتبع نظام أندرويد تلقائياً.",
@@ -478,30 +487,184 @@ function renderAssets(){
     document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{
       const id=+b.dataset.use;const tx=db.transaction("assets","readwrite");const st=tx.objectStore("assets");
       const g=st.get(id);g.onsuccess=()=>{const a=g.result;a.uses++;st.put(a);
-        if(a.type==="فيديو")$("preview").src=URL.createObjectURL(a.blob);
+        if(a.type==="فيديو"){mainVideoFile=a.blob;$("preview").src=URL.createObjectURL(a.blob)}
         if(current){current.tracks[0].clips.push({label:a.name.slice(0,24),sec:5});saveProjects();loadTimeline()}
         toast("تزاد الأصل للمشروع بلا إعادة صنع ♻️");renderAssets()};});
   };
 }
 
-/* التصدير: خطة + FFmpeg بحدود صريحة */
+/* ===== التصدير v0.1.5: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
 const presets=[["TikTok 9:16","1080x1920"],["YT Short 9:16","1080x1920"],["YouTube 16:9","1920x1080"],["Instagram 1:1","1080x1080"],["4K HDR","2160x3840"]];
 let preset=presets[0];
 $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" on":"")+'" data-preset="'+i+'">'+p[0]+'</button>').join("");
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.4",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.5",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.4 Pro: خطة مونتاج + FFmpeg. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية."};
+    note:"v0.1.5 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
 };
+
+/* محرك MP4: رسم المشهد في Canvas والتقاطه بـ MediaRecorder.
+   كنفضلو MP4/H.264 إلا دعمها الجهاز، وإلا WebM بصراحة بلا ما نسميوه MP4. */
+const MP4_MIMES=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1","video/mp4",
+  "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+function pickMime(){if(typeof MediaRecorder==="undefined")return null;
+  for(const m of MP4_MIMES){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return null}
+(function showExportSupport(){const m=pickMime();const el=$("exportSupport");if(!el)return;
+  el.textContent=!m?"⚠️ هاد الجهاز/المتصفح ما كيدعمش التسجيل المباشر — استعمل خطة JSON + FFmpeg."
+    :m.startsWith("video/mp4")?"✅ جهازك كيدعم تصدير MP4 مباشرة."
+    :"⚠️ جهازك ما كيدعمش MP4 في التسجيل المباشر، غادي يتصدّر WebM (كيخدم في أغلب المنصات) — ولا استعمل خطة JSON."})();
+let lastExport=null,exporting=false,audioCtx=null,mediaSrcNode=null;
+function exportSize(){let[w,h]=preset[1].split("x").map(Number);
+  const scale=Math.min(1,1920/Math.max(w,h)); /* سقف 1080x1920 للاستقرار داخل الهاتف */
+  return[Math.max(2,Math.round(w*scale/2)*2),Math.max(2,Math.round(h*scale/2)*2)]}
+function captionSegments(){
+  const clips=(current&&current.tracks&&current.tracks[1]&&current.tracks[1].clips)||[];
+  let t=0;const segs=clips.map(c=>{const s={start:t,end:t+(+c.sec||5),text:c.label};t=s.end;return s});
+  if(segs.length)return segs;
+  const lines=((current&&current.script)||"أخبار السوق").split(/\n+/).filter(Boolean);
+  return lines.map((l,i)=>({start:i*5,end:i*5+5,text:l}));
+}
+function wrapLines(ctx,text,maxW){const words=String(text).split(/\s+/);const lines=[];let line="";
+  for(const wd of words){const test=line?line+" "+wd:wd;
+    if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=wd}else line=test}
+  if(line)lines.push(line);return lines.slice(0,3)}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawCover(ctx,vid,x,y,w,h){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;
+  const s=Math.max(w/vw,h/vh),dw=vw*s,dh=vh*s;ctx.drawImage(vid,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function drawContain(ctx,vid,x,y,w,h){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;
+  const s=Math.min(w/vw,h/vh),dw=vw*s,dh=vh*s;ctx.drawImage(vid,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function drawExportFrame(ctx,W,H,t,vid,segs){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#e0f2fe");g.addColorStop(.55,"#fff8ec");g.addColorStop(1,"#fde68a");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const hasVid=vid&&vid.src&&vid.readyState>=2&&vid.videoWidth;
+  if(hasVid){ctx.save();try{ctx.filter="blur(28px) brightness(.75)"}catch(e){}
+    drawCover(ctx,vid,-40,-40,W+80,H+80);ctx.restore();
+    /* الشخصية/الفيديو كامل في الوسط، الفوق للعنوان والتحت خاوي لمنطقة التطبيقات */
+    drawContain(ctx,vid,0,H*.13,W,H*.68);
+  }else{
+    ctx.textAlign="center";ctx.font=Math.round(W*.30)+"px system-ui";
+    const bounce=Math.abs(Math.sin(t*2.2))*H*.012;
+    ctx.fillText("☕",W/2,H*.52-bounce);
+    ctx.font="800 "+Math.round(W*.045)+"px system-ui";ctx.fillStyle="#173042";
+    ctx.fillText(store.get("channel","أخبار السوق"),W/2,H*.60);
+  }
+  /* العنوان في الفوق */
+  const title=(current&&current.name)||$("layerTitle").textContent||"أخبار السوق";
+  const animClip=current&&current.tracks?current.tracks.flatMap(tr=>tr.clips).find(c=>c.anim):null;
+  const pulse=animClip?1+Math.sin(t*4)*.03:1;
+  ctx.save();ctx.translate(W/2,H*.065);ctx.scale(pulse,pulse);
+  ctx.font="900 "+Math.round(W*.052)+"px system-ui";
+  const tw=Math.min(W*.92,ctx.measureText(title).width+W*.09);
+  ctx.fillStyle="rgba(10,30,50,.88)";roundRect(ctx,-tw/2,-H*.032,tw,H*.064,Math.round(W*.03));ctx.fill();
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(title,0,0);
+  ctx.fillStyle="#22c55e";ctx.fillRect(-tw*.22,H*.020,tw*.44,Math.max(3,H*.004));ctx.restore();
+  /* الكابشن فوق منطقة الأمان، والأسفل يبقى خاوي */
+  const seg=segs.find(s=>t>=s.start&&t<s.end)||segs[segs.length-1];
+  if(seg&&seg.text){ctx.font="800 "+Math.round(W*.048)+"px system-ui";
+    const lines=wrapLines(ctx,seg.text,W*.86);const lh=H*.036,bh=lines.length*lh+H*.028;
+    const by=H*.845-bh;ctx.fillStyle="rgba(10,30,50,.82)";
+    roundRect(ctx,W*.05,by,W*.90,bh,Math.round(W*.028));ctx.fill();
+    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+    lines.forEach((l,i)=>ctx.fillText(l,W/2,by+H*.014+lh*(i+.5)));}
+  ctx.textBaseline="alphabetic";
+}
+function setExportProgress(pct,stage,elapsed){$("genPct").textContent=pct+"%";
+  $("genFill").style.width=pct+"%";$("genStage").textContent=stage;
+  $("genMeta").textContent="الوقت المنقضي: "+elapsed+" ثانية • ما تسدش التطبيق حتى يسالي التصدير"}
+$("mp4ExportBtn").onclick=async()=>{
+  if(exporting)return;
+  const mime=pickMime();
+  if(!mime||typeof HTMLCanvasElement==="undefined"||!HTMLCanvasElement.prototype.captureStream){
+    toast("هاد الجهاز ما كيدعمش التصدير المباشر — استعمل خطة JSON ⚠️");return}
+  if(!current)loadTimeline();
+  const vid=$("preview"),hasVid=!!(vid.src&&mainVideoFile);
+  const segs=captionSegments();
+  let duration=segs.length?segs[segs.length-1].end:15;
+  if(hasVid&&isFinite(vid.duration)&&vid.duration>0)duration=Math.min(vid.duration,180);
+  duration=Math.max(3,Math.min(duration,180));
+  const[W,H]=exportSize();
+  const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext("2d");
+  const stream=canvas.captureStream(30);
+  /* الصوت من الفيديو الرئيسي إلا كان */
+  let audioNote="بلا صوت";
+  if(hasVid){try{const vs=vid.captureStream?vid.captureStream():null;
+      const at=vs?vs.getAudioTracks():[];
+      if(at.length){at.forEach(tr=>stream.addTrack(tr));audioNote="بالصوت الأصلي"}
+    }catch(e){}
+    if(audioNote==="بلا صوت"){try{
+      audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+      if(!mediaSrcNode){mediaSrcNode=audioCtx.createMediaElementSource(vid);
+        mediaSrcNode.connect(audioCtx.destination)}
+      const dest=audioCtx.createMediaStreamDestination();mediaSrcNode.connect(dest);
+      dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));audioNote="بالصوت الأصلي";
+    }catch(e){}}}
+  let recorder;try{recorder=new MediaRecorder(stream,{mimeType:mime,
+    videoBitsPerSecond:Math.min(12000000,Math.max(4000000,W*H*4)),audioBitsPerSecond:160000})}
+  catch(e){toast("تعذر بدء التسجيل في هاد الجهاز ⚠️");return}
+  const chunks=[];let cancelled=false;
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  exporting=true;$("genOverlay").style.display="flex";
+  $("genCancel").onclick=()=>{cancelled=true;try{recorder.stop()}catch(e){}};
+  const t0=Date.now();
+  const stages=["كنجهز المشهد","كنركّب الفيديو والكابشن","كنسجّل MP4","اللمسات الأخيرة"];
+  try{
+    if(hasVid){vid.pause();vid.currentTime=0;
+      await new Promise(r=>{const to=setTimeout(r,1500);
+        vid.onseeked=()=>{clearTimeout(to);r()}});
+      vid.muted=false;await vid.play().catch(async()=>{vid.muted=true;await vid.play().catch(()=>{})});
+    }
+    recorder.start(250);
+    await new Promise(resolve=>{
+      const tick=()=>{const t=(Date.now()-t0)/1000;
+        drawExportFrame(ctx,W,H,t,hasVid?vid:null,segs);
+        const pct=Math.min(99,Math.max(1,Math.round(t/duration*100)));
+        setExportProgress(pct,"تصدير MP4 — "+stages[Math.min(3,Math.floor(pct/28))],Math.round(t));
+        if(cancelled||t>=duration||(hasVid&&vid.ended)){resolve();return}
+        requestAnimationFrame(tick)};
+      tick()});
+    if(recorder.state!=="inactive")await new Promise(r=>{recorder.onstop=r;recorder.stop()});
+  }catch(e){cancelled=true;toast("وقع مشكل في التصدير: "+(e.message||e))}
+  if(hasVid)vid.pause();
+  stream.getTracks().forEach(tr=>{try{tr.stop()}catch(e){}});
+  exporting=false;$("genOverlay").style.display="none";
+  if(cancelled){toast("تلغى التصدير ✖");return}
+  const baseMime=mime.split(";")[0],ext=baseMime==="video/mp4"?"mp4":"webm";
+  const blob=new Blob(chunks,{type:baseMime});
+  if(!blob.size){toast("التصدير خرج خاوي — جرب مرة أخرى ولا استعمل خطة JSON ⚠️");return}
+  const safeName=((current&&current.name)||"reels-factory-pro").replace(/[\\/:*?"<>|]/g,"-").slice(0,60);
+  const file=new File([blob],safeName+"."+ext,{type:baseMime});
+  lastExport={file,blob,ext};
+  if(lastExport.url)URL.revokeObjectURL(lastExport.url);
+  lastExport.url=URL.createObjectURL(blob);
+  $("exportPreview").src=lastExport.url;$("exportResult").style.display="block";
+  $("exportInfo").textContent="✅ وجد الفيديو: "+ext.toUpperCase()+" · "+W+"×"+H+" · "+
+    Math.round(duration)+" ثانية · "+(blob.size/1048576).toFixed(1)+"MB · "+audioNote+
+    " · تحفظ حتى في مركز الأصول.";
+  try{saveAsset(file,"فيديو")}catch(e){}
+  $("exportResult").scrollIntoView({behavior:"smooth",block:"center"});
+  toast("تصدّر الفيديو بنجاح 🎬✅");
+};
+$("exportShareBtn").onclick=async()=>{if(!lastExport)return toast("صدّر الفيديو أولاً");
+  try{if(navigator.canShare&&navigator.canShare({files:[lastExport.file]}))
+      await navigator.share({files:[lastExport.file],title:lastExport.file.name});
+    else if(navigator.share)await navigator.share({title:lastExport.file.name,text:"فيديو من Reels Factory Pro"});
+    else toast("المشاركة ما مدعوماش هنا — استعمل الحفظ/التحميل")}
+  catch(e){if(e.name!=="AbortError")toast("تعذرت المشاركة — جرب الحفظ")}};
+$("exportSaveBtn").onclick=()=>{if(!lastExport)return toast("صدّر الفيديو أولاً");
+  const a=document.createElement("a");a.href=lastExport.url;a.download=lastExport.file.name;
+  document.body.appendChild(a);a.click();a.remove();
+  toast("إلا ما نزلش الملف في أندرويد، استعمل «شارك الفيديو» واحفظو من تما 📤")};
 
 
 /* ===== تحريك العناصر Animate بحال Canva ===== */
