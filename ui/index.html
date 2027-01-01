@@ -507,6 +507,7 @@ const SHORTCUTS=[
    ["📂 استورد فيديو","من المعرض","importVideo"],
    ["🤖 ولّد فيديو","بالذكاء الاصطناعي","ai"]]}
 ];
+const AI_EFFECTS_LIST=["خلفية سينمائية 🤖","تحويل لكرتون 🎨","إضاءة ذهبية 🌅","مطر وبرق 🌧️","نار وشرر 🔥","نجوم متطايرة ⭐","تمويه خلفية بوكيه 📷","وجوه مضحكة 😂"];
 const EFFECTS_LIST=["Zoom 🔍","Flash ⚡","نبض 💓","اهتزاز 📳","دوران 🔄","انزلاق ➡️","ظهور تدريجي 🌅","تشويش 📺","توهج ✨","أرقام منفجرة 🔢","قلب ❤️","تصفيق 👏"];
 function addOwnTrack(icon,name,label,sec=4,extra){
   if(!current)loadTimeline();
@@ -610,10 +611,26 @@ function shortcutAction(sc,action,label){
 function openShortcut(sc){
   document.querySelectorAll(".shortcut").forEach(b=>b.classList.toggle("on",b.dataset.sc===sc.id));
   if(sc.id==="effects"){
-    openModal("✨ المؤثرات — اختار واحد",
-      "<p>اضغط أي مؤثر وغادي يتزاد مباشرة في مسار المؤثرات.</p><div class='sheetOptions'>"+
-      EFFECTS_LIST.map(e=>"<button data-effect='"+esc(e)+"'>"+esc(e)+"<span class='sub'>اضغط باش يتزاد</span></button>").join("")+"</div>");
-    document.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{addClip(3,b.dataset.effect,2,"✨","مؤثرات");closeModal();toast("تزاد المؤثر ✨")});
+    openModal("✨ المؤثرات — اختار النوع",
+      "<h3>📱 مؤثرات داخلية — خدامة بلا إنترنت</h3><p>مدمجة في التطبيق، اضغط وغادي تتزاد في مسارها لتحت التايملاين.</p><div class='sheetOptions'>"+
+      EFFECTS_LIST.map(e=>"<button data-effect='"+esc(e)+"'>"+esc(e)+"<span class='sub'>داخلي · offline</span></button>").join("")+
+      "<button data-effect-import='1'>📂 مؤثر من هاتفي<span class='sub'>استورد ملف مؤثر/صوت</span></button></div>"+
+      "<h3>🤖 مؤثرات بالذكاء الاصطناعي</h3><p>كتتولد بمفتاح قسم المؤثرات وكتحفظ في الأصول باش ترجع تستعملها بلا إنترنت.</p><div class='sheetOptions'>"+
+      AI_EFFECTS_LIST.map(e=>"<button data-ai-effect='"+esc(e)+"'>"+esc(e)+"<span class='sub'>بالذكاء · بمفتاحك</span></button>").join("")+"</div>");
+    document.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{addClip(3,b.dataset.effect,2,"✨","مؤثرات");closeModal();toast("تزاد المؤثر الداخلي ✨")});
+    document.querySelectorAll("[data-effect-import]").forEach(b=>b.onclick=()=>{
+      const inp=document.createElement("input");inp.type="file";inp.accept="audio/*,video/*,image/*";
+      inp.onchange=()=>{const f=inp.files[0];if(!f)return;saveAsset(f,"مؤثر");addClip(3,"من هاتفي: "+f.name,3,"✨","مؤثرات");toast("تزاد مؤثرك من الهاتف 📱")};
+      inp.click();closeModal()});
+    document.querySelectorAll("[data-ai-effect]").forEach(b=>b.onclick=()=>{
+      const name=b.dataset.aiEffect;
+      openModal("🤖 "+name,"<label>وصف المؤثر<textarea id='aiFxText' rows='3' placeholder='مثال: شرر ذهبي حول الرقم…'></textarea></label>"+
+        "<label>المدة بالثواني<input type='number' id='aiFxSec' value='3' min='1' max='30'></label>"+
+        "<button class='btn sky' id='aiFxApply' style='width:100%'>🤖 ولّد وزيد للتايملاين</button>"+
+        "<p class='small'>كيستعمل مفتاح قسم المؤثرات من مركز المفاتيح، والنتيجة كتحفظ في الأصول.</p>");
+      $("aiFxApply").onclick=()=>{const txt=($("aiFxText").value||"").trim(),sec=Math.max(1,+$("aiFxSec").value||3);
+        closeModal();runGeneration("مؤثر بالذكاء: "+name,GEN_STAGES,()=>{addClip(3,"🤖 "+name+(txt?": "+txt:""),sec,"🤖","مؤثرات ذكاء");toast("تولد المؤثر وتزاد ✨")})};
+    });
     return;
   }
   openModal(sc.icon+" "+sc.name,
