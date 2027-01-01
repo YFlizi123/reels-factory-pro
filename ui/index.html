@@ -182,8 +182,7 @@ summary .help{float:left}
     <div class="ruler" id="ruler"></div>
     <div class="stripWrap"><div class="playhead" id="playhead" style="right:10px"></div><div class="strip" id="strip"></div></div>
     <div class="clipTools"><button class="btn" id="dupClipBtn">⧉ تكرار</button><button class="btn" id="delClipBtn">🗑️ حذف</button><button class="btn" id="addTrackBtn">＋ مسار</button></div>
-    <details><summary style="font-weight:800;padding:8px 2px;cursor:pointer">المسارات كاملة: فيديو، كابشن، نصوص، مؤثرات، موسيقى، صوت</summary><div class="tl" id="timeline"></div></details>
-    <div class="shortcutBar"><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
+    <details open><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات لتحت التايملاين — كل خاصية/حركة في مسارها بأيقونتها:</summary><div class="tl" id="timeline"></div></details><div class="shortcutBar"><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
   </div>
 
   <div class="card"><h2>✨ تحريك العناصر Animate</h2>
@@ -505,11 +504,20 @@ const SHORTCUTS=[
    ["🤖 ولّد فيديو","بالذكاء الاصطناعي","ai"]]}
 ];
 const EFFECTS_LIST=["Zoom 🔍","Flash ⚡","نبض 💓","اهتزاز 📳","دوران 🔄","انزلاق ➡️","ظهور تدريجي 🌅","تشويش 📺","توهج ✨","أرقام منفجرة 🔢","قلب ❤️","تصفيق 👏"];
-function addClip(track,label,sec=4){
+function addOwnTrack(icon,name,label,sec=4,extra){
+  if(!current)loadTimeline();
+  const clip=Object.assign({label:(icon+" "+label).slice(0,48),sec},extra||{});
+  current.tracks.push({name:icon+" "+name,cls:"t"+(1+current.tracks.length%5),own:true,clips:[clip]});
+  selClip=[current.tracks.length-1,0];
+  saveProjects();loadTimeline();
+  const tl=$("timeline");if(tl)tl.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function addClip(track,label,sec=4,icon,name){
   if(!current)loadTimeline();
   const tr=current.tracks[Math.min(track,current.tracks.length-1)];
   tr.clips.push({label:String(label).slice(0,42),sec});
-  saveProjects();loadTimeline();
+  /* كل خاصية/حركة كتبان لتحت التايملاين في مسارها بوحدها بأيقونة الاختصار */
+  addOwnTrack(icon||"✨",name||tr.name.replace(/^\S+\s/,""),label,sec);
 }
 function shortcutAction(sc,action,label){
   closeModal();
@@ -521,7 +529,7 @@ function shortcutAction(sc,action,label){
     const inp=document.createElement("input");inp.type="file";
     inp.accept=action==="importCaption"?".srt,.txt,text/plain":"audio/*";
     inp.onchange=()=>{const f=inp.files[0];if(!f)return;saveAsset(f,action==="importCaption"?"مؤثر":"صوت");
-      addClip(sc.track,(action==="importCaption"?"كابشن: ":"صوت: ")+f.name,5);toast("تزاد للخط الزمني ✅")};
+      addClip(sc.track,(action==="importCaption"?"كابشن: ":"صوت: ")+f.name,5,sc.icon,sc.name);toast("تزاد للخط الزمني ✅")};
     inp.click();return;
   }
   if(action==="imageVideo"){$("animStage").scrollIntoView({behavior:"smooth",block:"center"});$("animImgFile").click();toast("اختار الصورة وحرّكها 🖼️");return}
@@ -535,8 +543,8 @@ function shortcutAction(sc,action,label){
   $("scApply").onclick=()=>{
     const txt=($("scText").value||"").trim(),sec=Math.max(1,+$("scSec").value||5);
     const clipLabel=(sc.name+(txt?": "+txt:"")).slice(0,42);
-    if(isAI){closeModal();runGeneration(label,GEN_STAGES,()=>{addClip(sc.track,"🤖 "+clipLabel,sec);toast("تولد وتزاد للتايملاين ✅")})}
-    else{addClip(sc.track,clipLabel,sec);closeModal();toast("تزاد للتايملاين ✅")}
+    if(isAI){closeModal();runGeneration(label,GEN_STAGES,()=>{addClip(sc.track,"🤖 "+clipLabel,sec,sc.icon,sc.name);toast("تولد وتزاد للتايملاين ✅")})}
+    else{addClip(sc.track,clipLabel,sec,sc.icon,sc.name);closeModal();toast("تزاد للتايملاين ✅")}
   };
 }
 function openShortcut(sc){
@@ -545,7 +553,7 @@ function openShortcut(sc){
     openModal("✨ المؤثرات — اختار واحد",
       "<p>اضغط أي مؤثر وغادي يتزاد مباشرة في مسار المؤثرات.</p><div class='sheetOptions'>"+
       EFFECTS_LIST.map(e=>"<button data-effect='"+esc(e)+"'>"+esc(e)+"<span class='sub'>اضغط باش يتزاد</span></button>").join("")+"</div>");
-    document.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{addClip(3,b.dataset.effect,2);closeModal();toast("تزاد المؤثر ✨")});
+    document.querySelectorAll("[data-effect]").forEach(b=>b.onclick=()=>{addClip(3,b.dataset.effect,2,"✨","مؤثرات");closeModal();toast("تزاد المؤثر ✨")});
     return;
   }
   openModal(sc.icon+" "+sc.name,
@@ -656,8 +664,9 @@ function openFeature(name){const f=FEAT[name]||{track:3,label:name,ctl:""};
   const txt=($("fText")||{}).value||($("fSel")||{}).value||"";
   const sec=Math.max(1,+$("fSec").value||4);
   const tr=current.tracks[Math.min(f.track,current.tracks.length-1)];
-  tr.clips.push({label:(f.label+(txt?": "+txt:"")).slice(0,42),sec});
-  saveProjects();loadTimeline();closeModal();toast("تطبقات «"+name+"» وتزادت للخط الزمني ✅")})};}
+  const lbl=(f.label+(txt?": "+txt:"")).slice(0,42);
+  tr.clips.push({label:lbl,sec});
+  addOwnTrack("✨",name,lbl,sec);closeModal();toast("تطبقات «"+name+"» وتزادت للخط الزمني ✅")})};}
 document.querySelectorAll("[data-feat]").forEach(b=>{const name=b.dataset.feat;
  const h=document.createElement("button");h.className="help";h.textContent="؟";h.title="شرح الميزة";
  h.onclick=e=>{e.stopPropagation();showHelp(name)};b.parentElement.insertBefore(h,b);
@@ -933,9 +942,10 @@ $("animApplyBtn").onclick=()=>{const presetName=(ANIM_PRESETS.find(a=>a[1]===ani
  runGeneration("تحريك «"+layerName+"» — "+presetName,["كنفصل الطبقات","كنركّب الحركة","كنضبط المدة والنعومة","كنحفظ في مركز الأصول","اللمسات الأخيرة"],()=>{
   if(!current)loadTimeline();const dur=+$("animDur").value;
   const tr=current.tracks[Math.min(3,current.tracks.length-1)];
-  tr.clips.push({label:("✨ "+presetName+": "+layerName).slice(0,42),sec:Math.max(1,Math.round(dur)),
-   anim:{layer:layerName,preset:presetName,duration:dur,delay:+$("animDelay").value,easing:$("animEase").value,path:animPreset==="path"?animPath:[]}});
-  saveProjects();loadTimeline();previewAnim();toast("تطبقات الحركة وتزادت للخط الزمني ✨")})};
+  const animData={layer:layerName,preset:presetName,duration:dur,delay:+$("animDelay").value,easing:$("animEase").value,path:animPreset==="path"?animPath:[]};
+  const lbl=(presetName+": "+layerName).slice(0,42);
+  tr.clips.push({label:("✨ "+lbl).slice(0,42),sec:Math.max(1,Math.round(dur)),anim:animData});
+  addOwnTrack("🪄","تحريك",lbl,Math.max(1,Math.round(dur)),{anim:animData});previewAnim();toast("تطبقات الحركة وتزادت للخط الزمني ✨")})};
 animSel("layerTitle");
 /* فتح الميزة من المجموعة كيمرر لقسم التحريك */
 document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat==="تحريك العناصر Animate"){
