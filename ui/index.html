@@ -495,6 +495,10 @@ const SHORTCUTS=[
    ["🎞️ فيديو من هاتفي","من المعرض مباشرة","importVideo"],
    ["🎵 صوت من هاتفي","موسيقى ولا تسجيل","importAudio"],
    ["🗄️ من الأصول","اللي محفوظ عندك","assets"]]},
+ {id:"cut",icon:"✂️",name:"قص",track:0,options:[
+   ["✂️ قص عادي","حدد البداية والنهاية بنفسك","cutNormal"],
+   ["🤖 قص بالذكاء: حذف الصمت","يكشف السكوت ويقترح حذفه","cutSilence"],
+   ["🤖 قص بالذكاء: تقسيم مشاهد","يقسم الفيديو لمشاهد","cutScene"]]},
  {id:"effects",icon:"✨",name:"مؤثرات",track:3,options:[]},
  {id:"animate",icon:"🪄",name:"تحريك",track:3,options:[
    ["🖼️ حرّك صورة","بحال Canva: طبقات ومسار","animate"],
@@ -519,11 +523,67 @@ function addClip(track,label,sec=4,icon,name){
   /* كل خاصية/حركة كتبان لتحت التايملاين في مسارها بوحدها بأيقونة الاختصار */
   addOwnTrack(icon||"✨",name||tr.name.replace(/^\S+\s/,""),label,sec);
 }
+
+async function analyzeSilence(){
+  if(!mainVideoFile)return null;
+  try{
+    const buf=await mainVideoFile.arrayBuffer();
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const audio=await ctx.decodeAudioData(buf.slice(0));
+    const ch=audio.getChannelData(0),sr=audio.sampleRate,win=Math.floor(sr*0.25);
+    const silent=[];let start=null;
+    for(let i=0;i<ch.length;i+=win){
+      let sum=0;const end=Math.min(ch.length,i+win);
+      for(let j=i;j<end;j+=40)sum+=ch[j]*ch[j];
+      const rms=Math.sqrt(sum/Math.max(1,(end-i)/40));
+      const t=i/sr;
+      if(rms<0.012){if(start===null)start=t}
+      else{if(start!==null&&t-start>=0.6)silent.push([+start.toFixed(1),+t.toFixed(1)]);start=null}
+    }
+    if(start!==null&&audio.duration-start>=0.6)silent.push([+start.toFixed(1),+audio.duration.toFixed(1)]);
+    ctx.close();return silent;
+  }catch(e){return null}
+}
+function openCut(action){
+  const v=$("preview"),dur=v.duration||0,cur=v.currentTime||0;
+  if(action==="cutNormal"){
+    openModal("✂️ قص عادي",
+      "<p>حدد منين يبدا المقطع وفين يسالي. القص كيتسجل في مسارو لتحت التايملاين وما كيمسحش الأصلي.</p>"+
+      "<label>البداية بالثواني<input type='number' id='cutStart' min='0' step='0.1' value='"+cur.toFixed(1)+"'></label>"+
+      "<label>النهاية بالثواني<input type='number' id='cutEnd' min='0' step='0.1' value='"+(dur?dur.toFixed(1):"10")+"'></label>"+
+      "<button class='btn sky' id='cutApply' style='width:100%'>✂️ طبّق القص</button>");
+    $("cutApply").onclick=()=>{
+      const a=Math.max(0,+$("cutStart").value||0),b=Math.max(a+0.1,+$("cutEnd").value||a+1);
+      addOwnTrack("✂️","قص","قص عادي "+a.toFixed(1)+"–"+b.toFixed(1)+"ث",Math.max(1,Math.round(b-a)),{cut:{mode:"normal",start:a,end:b}});
+      closeModal();toast("تطبق القص وبان في مسارو ✂️")};
+    return;
+  }
+  const isSilence=action==="cutSilence";
+  runGeneration(isSilence?"قص بالذكاء: حذف الصمت":"قص بالذكاء: تقسيم مشاهد",
+    isSilence?["كنسمع الصوت","كنكشف بلايص السكوت","كنقترح القص","كنحفظ في التايملاين"]:["كنشوف الفيديو","كنكشف تبدال المشاهد","كنقسم المقاطع","كنحفظ في التايملاين"],
+    async()=>{
+      if(isSilence){
+        const silent=await analyzeSilence();
+        if(silent&&silent.length){
+          silent.slice(0,8).forEach(r=>addOwnTrack("✂️","قص بالذكاء","حذف صمت "+r[0]+"–"+r[1]+"ث",Math.max(1,Math.round(r[1]-r[0])),{cut:{mode:"silence",start:r[0],end:r[1]}}));
+          toast("تلقاو "+silent.length+" بلايص سكوت ✂️");
+        }else{
+          addOwnTrack("✂️","قص بالذكاء",silent?"ما تلقى حتى سكوت طويل":"خاص فيديو بصوت باش نحلل السكوت",3,{cut:{mode:"silence",ranges:silent||[]}});
+          toast(silent?"ما كاينش سكوت طويل ✅":"جيب فيديو بصوت أولاً 🎞️");
+        }
+      }else{
+        const total=dur||15,n=Math.max(2,Math.min(6,Math.round(total/5))),step=total/n;
+        for(let i=0;i<n;i++)addOwnTrack("✂️","قص بالذكاء","مشهد "+(i+1)+" "+(i*step).toFixed(1)+"–"+((i+1)*step).toFixed(1)+"ث",Math.max(1,Math.round(step)),{cut:{mode:"scene",start:+(i*step).toFixed(1),end:+((i+1)*step).toFixed(1)}});
+        toast("تقسم لـ"+n+" مشاهد 🎬");
+      }
+    });
+}
 function shortcutAction(sc,action,label){
   closeModal();
   if(action==="importVideo"){$("mainVideo").click();return}
   if(action==="assets"){go("assets");return}
   if(action==="animate"){$("animStage").scrollIntoView({behavior:"smooth",block:"center"});$("animImgFile").click();return}
+  if(action==="cutNormal"||action==="cutSilence"||action==="cutScene"){openCut(action);return}
   if(action==="effects"){openShortcut(SHORTCUTS.find(x=>x.id==="effects"));return}
   if(action==="importCaption"||action==="importAudio"){
     const inp=document.createElement("input");inp.type="file";
