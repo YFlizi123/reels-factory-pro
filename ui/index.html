@@ -82,6 +82,7 @@ summary .help{float:left}
 #layerChar{bottom:16%;left:32%;font-size:76px}
 #layerBadge{top:26%;right:8%;background:var(--gold);color:#3a2a00;border-radius:999px;padding:8px 14px}
 #layerImg{top:38%;left:10%;width:38%;border-radius:14px;display:none}
+.gemLayer{inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
 .pathDot{position:absolute;width:14px;height:14px;border-radius:50%;background:#e11d48;border:2px solid #fff;transform:translate(-50%,-50%);z-index:5}
 @keyframes anFade{from{opacity:0}to{opacity:1}}
 @keyframes anSlide{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
@@ -132,7 +133,7 @@ summary .help{float:left}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.7 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.8 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -185,8 +186,8 @@ summary .help{float:left}
     <details open><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات لتحت التايملاين — كل خاصية/حركة في مسارها بأيقونتها:</summary><div class="tl" id="timeline"></div></details><div class="shortcutBar"><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
   </div>
 
-  <div class="card"><h2>🪄 فصل الصورة لطبقات Magic Layers بحال Canva + تحريك العناصر</h2>
-  <p>بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات، واختار الحركة ولا ارسم مسارك. اضغط على أي طبقة في المعاينة باش تختارها.</p>
+  <div class="card"><h2>🪄 فصل الطبقات عبر Google Gemini + تحريك العناصر</h2>
+  <p>خاصة بينا عبر Google Gemini: اختار صورة، فصلها بمفتاح قسم الصور ديالك (كيبقى في هاتفك) لخلفية نظيفة وعناصر شفافة، ثم حرّك كل طبقة. اضغط على أي طبقة باش تختارها، وجرّها بصباعك.</p>
   <div class="animStage" id="animStage">
     <div class="animLayer" id="layerBg" data-layer="الخلفية">🏞️</div>
     <img class="animLayer" id="layerImg" data-layer="الصورة" alt="">
@@ -195,6 +196,8 @@ summary .help{float:left}
     <div class="animLayer" id="layerChar" data-layer="الشخصية">☕</div>
   </div>
   <label>جيب صورة للتحريك<input type="file" id="animImgFile" accept="image/*,.jpg,.jpeg,.png,.webp"></label>
+  <button class="big" id="geminiLayersBtn" style="margin:10px 0">🪄 فصل الطبقات عبر Google Gemini</button>
+  <p class="small" id="geminiLayersInfo">كيستعمل مفتاح قسم «توليد الصور» من مركز المفاتيح — المفتاح كيبقى في هاتفك. إلا ما كانش مفتاح ولا النموذج ما جاوبش، غادي تبقى الطبقات المحلية.</p>
   <div class="row" id="animLayers"></div>
   <h3 style="margin-top:12px">الحركة</h3>
   <div class="row" id="animPresets"></div>
@@ -248,7 +251,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.7 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.8 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -501,7 +504,7 @@ const SHORTCUTS=[
    ["🤖 قص بالذكاء: تقسيم مشاهد","يقسم الفيديو لمشاهد","cutScene"]]},
  {id:"effects",icon:"✨",name:"مؤثرات",track:3,options:[]},
  {id:"animate",icon:"🪄",name:"فصل طبقات",track:3,options:[
-   ["🪄 فصل الصورة لطبقات Magic Layers","بحال Canva: خلفية/عنوان/شخصية/شارة","animate"],
+   ["🪄 فصل الطبقات عبر Google Gemini","Google Gemini: خلفية نظيفة + عناصر شفافة","animate"],
    ["✨ تحريك العناصر","حركة جاهزة ولا مسار مخصص","animate"],
    ["✨ مؤثر حركة","Zoom / Flash / نبض","effects"]]},
  {id:"video",icon:"🎞️",name:"فيديو",track:0,options:[
@@ -647,7 +650,7 @@ document.querySelectorAll(".shortcut").forEach(b=>b.onclick=()=>openShortcut(SHO
 const groups=[
  ["✍️ النص",[["السيناريو","تقسيم لمشاهد بمدة ولقطة مقترحة"],["الكابشن","كلمة بكلمة، المهم بالأخضر"],["حزمة النشر","عنوان + وصف + هاشتاغات"]]],
  ["🎙️ الصوت",[["التعليق الصوتي","توليد بمفتاح قسم الصوت"],["الموسيقى الخلفية","توليد من Google بمفتاح الموسيقى"],["المؤثرات الصوتية","مرتبطة بالنص والمشاهد"],["خفض الموسيقى","Auto-ducking تحت الصوت"]]],
- ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["فصل الصورة لطبقات Magic Layers + تحريك العناصر","بحال Canva: فصل طبقات ثم ظهور، انزلاق، تكبير، دوران، نبض ومسار مخصص"],["الغلاف","صورة عمودية 1080×1920"]]],
+ ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["فصل الطبقات عبر Google Gemini + تحريك العناصر","Google Gemini: فصل طبقات ثم ظهور، انزلاق، تكبير، دوران، نبض ومسار مخصص"],["الغلاف","صورة عمودية 1080×1920"]]],
  ["🎚️ الاحترافي",[["نقاط الحركة Keyframes","حركة وحجم وشفافية"],["منحنى السرعة","Speed ramping"],["الألوان وLUT","عجلات لون ومناظير"],["الأقنعة والتتبع","Mask + Tracking"],["متعدد الكاميرات","Multicam + Proxy"]]]
 ];
 $("groups").innerHTML=groups.map(g=>'<details class="group"><summary>'+g[0]+'</summary><div class="in">'+
@@ -681,8 +684,8 @@ const HELP={
 "لقطات B-Roll":"لقطات توضيحية فوق الكلام باش الفيديو ما يبقاش جامد.",
 "المقدمة والنهاية":"بداية وخاتمة قصيرة باللوجو واسم القناة ودعوة للمتابعة.",
 "موشن غرافيك الأرقام":"الأرقام المهمة كتكبر وتتحرك باش العين تشدها.",
-"تحريك العناصر Animate":"بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات (خلفية، عنوان، شخصية، شارة)، اختار حركة جاهزة: ظهور، انزلاق، تكبير، دوران، نبض، ولا ارسم مسار مخصص بالنقاط. حدد المدة والتأخير والنعومة، عاين، وطبّق — كتزيد مقطع حركة في الخط الزمني.",
-"✨ تحريك العناصر Animate":"بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات، اختار حركة ولا ارسم مسارك، حدد المدة والتأخير والنعومة، عاين وطبّق في الخط الزمني.",
+"تحريك العناصر Animate":"عبر Google Gemini بمفتاح قسم الصور: فصّل الصورة لخلفية نظيفة وعناصر شفافة، اختار حركة جاهزة: ظهور، انزلاق، تكبير، دوران، نبض، ولا ارسم مسار مخصص بالنقاط. حدد المدة والتأخير والنعومة، عاين، وطبّق — كتزيد مقطع حركة في الخط الزمني.",
+"✨ تحريك العناصر Animate":"عبر Google Gemini: فصّل الصورة لطبقات، اختار حركة ولا ارسم مسارك، حدد المدة والتأخير والنعومة، عاين وطبّق في الخط الزمني.",
 "الغلاف":"صورة عمودية جذابة بعنوان كبير فوقها.",
 "نقاط الحركة Keyframes":"تحدد بداية ونهاية الحركة: زوم، تحريك، شفافية.",
 "منحنى السرعة":"تسرّع وتبطّئ أجزاء من المقطع بسلاسة.",
@@ -802,20 +805,20 @@ function renderAssets(){
   };
 }
 
-/* ===== التصدير v0.1.7: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
+/* ===== التصدير v0.1.8: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
 const presets=[["TikTok 9:16","1080x1920"],["YT Short 9:16","1080x1920"],["YouTube 16:9","1920x1080"],["Instagram 1:1","1080x1080"],["4K HDR","2160x3840"]];
 let preset=presets[0];
 $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" on":"")+'" data-preset="'+i+'">'+p[0]+'</button>').join("");
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.7",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.8",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.7 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.8 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
@@ -976,7 +979,7 @@ $("exportSaveBtn").onclick=()=>{if(!lastExport)return toast("صدّر الفيد
   toast("إلا ما نزلش الملف في أندرويد، استعمل «شارك الفيديو» واحفظو من تما 📤")};
 
 
-/* ===== تحريك العناصر Animate بحال Canva ===== */
+/* ===== فصل الطبقات عبر Google Gemini + تحريك العناصر ===== */
 const ANIM_PRESETS=[["ظهور","anFade"],["انزلاق","anSlide"],["تكبير","anZoom"],["دوران","anSpin"],["نبض","anPulse"],["مسار مخصص","path"]];
 let animLayer="layerTitle",animPreset="anFade",animPath=[],animDrawing=false;
 const layerIds=[["layerBg","🏞️ الخلفية"],["layerImg","🖼️ الصورة"],["layerTitle","✍️ العنوان"],["layerBadge","🏷️ الشارة"],["layerChar","☕ الشخصية"]];
@@ -988,8 +991,8 @@ document.querySelectorAll(".animLayer").forEach(el=>el.addEventListener("click",
 $("animPresets").innerHTML=ANIM_PRESETS.map((a,i)=>'<button class="chip'+(i===0?" on":"")+'" data-anim="'+a[1]+'">'+a[0]+'</button>').join("");
 document.querySelectorAll("#animPresets .chip").forEach(c=>c.onclick=()=>{animPreset=c.dataset.anim;
  document.querySelectorAll("#animPresets .chip").forEach(x=>x.classList.toggle("on",x===c));previewAnim()});
-let animImgURL=null;
-$("animImgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=$("layerImg");
+let animImgURL=null,animImgBlob=null;
+$("animImgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;animImgBlob=f;const img=$("layerImg");
  if(animImgURL)URL.revokeObjectURL(animImgURL);
  animImgURL=URL.createObjectURL(typedBlob(f,"image"));
  img.onload=()=>{img.style.display="block";$("animStage").classList.add("hasImg");animSel("layerImg");toast("بانت الصورة كاملة، دابا اختار الحركة 🖼️")};
@@ -1024,9 +1027,76 @@ $("animApplyBtn").onclick=()=>{const presetName=(ANIM_PRESETS.find(a=>a[1]===ani
   const lbl=(presetName+": "+layerName).slice(0,42);
   tr.clips.push({label:("✨ "+lbl).slice(0,42),sec:Math.max(1,Math.round(dur)),anim:animData});
   addOwnTrack("🪄","تحريك",lbl,Math.max(1,Math.round(dur)),{anim:animData});previewAnim();toast("تطبقات الحركة وتزادت للخط الزمني ✨")})};
+
+/* ===== فصل الطبقات عبر Google Gemini (BYOK) ===== */
+let gemAbort=null;
+function blobToB64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)})}
+function localLayersFallback(msg){$("geminiLayersInfo").textContent="⚠️ "+msg+" — بقات الطبقات المحلية (خلفية/صورة/عنوان/شارة/شخصية) وتقدر تحركها عادي.";toast(msg+" — الطبقات المحلية خدامة")}
+function showGeminiLayers(parts){
+ document.querySelectorAll(".gemLayer").forEach(e=>e.remove());
+ ["layerBg","layerImg","layerTitle","layerBadge","layerChar"].forEach(id=>{const e=$(id);if(e)e.style.display="none"});
+ const names=["الخلفية النظيفة","عنصر 1","عنصر 2","عنصر 3","عنصر 4","عنصر 5","عنصر 6"];
+ parts.forEach((part,i)=>{
+  const img=document.createElement("img");img.className="animLayer gemLayer";img.id="gemLayer"+i;
+  img.dataset.layer=names[i]||("طبقة "+(i+1));img.alt=img.dataset.layer;img.style.zIndex=i+1;img.draggable=false;
+  img.src="data:"+(part.mime||"image/png")+";base64,"+part.data;
+  img.addEventListener("click",e=>{if(animDrawing)return;e.stopPropagation();animSel(img.id)});
+  /* جرّ الطبقة بصباعك */
+  img.addEventListener("pointerdown",e=>{if(animDrawing)return;animSel(img.id);img.setPointerCapture(e.pointerId);
+   const st=$("animStage").getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
+   const cur=img.dataset.off?img.dataset.off.split(",").map(Number):[0,0];
+   const mv=ev=>{const dx=cur[0]+(ev.clientX-sx)/st.width*100,dy=cur[1]+(ev.clientY-sy)/st.height*100;
+    img.dataset.off=dx+","+dy;img.style.transform="translate("+dx+"%,"+dy+"%)"};
+   const up=()=>{img.removeEventListener("pointermove",mv);img.removeEventListener("pointerup",up)};
+   img.addEventListener("pointermove",mv);img.addEventListener("pointerup",up)});
+  $("animStage").appendChild(img);
+  const chip=document.createElement("button");chip.className="chip";chip.dataset.layer=img.id;chip.textContent="🪄 "+img.dataset.layer;
+  chip.onclick=()=>animSel(img.id);$("animLayers").appendChild(chip);
+  /* حفظ في مركز الأصول */
+  try{const bin=atob(part.data),arr=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);
+   saveAsset(new File([arr],"طبقة-gemini-"+(i+1)+".png",{type:part.mime||"image/png"}),"صورة")}catch(e){}
+ });
+ animSel("gemLayer"+(parts.length>1?1:0));
+}
+$("geminiLayersBtn").onclick=async()=>{
+ if(!animImgBlob)return toast("اختار صورة أولاً 🖼️");
+ const cfg=(typeof keys!=="undefined"&&keys.image)||{};
+ if(!cfg.key)return localLayersFallback("ما كاينش مفتاح قسم الصور في مركز المفاتيح");
+ const model=(cfg.model||"").trim()||"gemini-nano-banana-3";
+ let pct=1;const t0=Date.now();gemAbort=new AbortController();
+ $("genOverlay").style.display="flex";
+ const render=st=>{$("genPct").textContent=pct+"%";$("genFill").style.width=pct+"%";
+  $("genStage").textContent="فصل الطبقات عبر Google Gemini — "+st;
+  $("genMeta").textContent="النموذج: "+model+" • "+Math.round((Date.now()-t0)/1000)+" ثانية • المفتاح كيبقى في هاتفك"};
+ render("كنجهز الصورة"); 
+ const tick=setInterval(()=>{pct=Math.min(92,pct+Math.ceil(Math.random()*5));render(pct<35?"كنصيفط الصورة لـGemini":pct<70?"Gemini كيفصل الخلفية والعناصر":"كنركّب الطبقات الشفافة")},600);
+ $("genCancel").onclick=()=>{if(gemAbort)gemAbort.abort()};
+ try{
+  const b64=await blobToB64(animImgBlob);
+  const prompt="Decompose this image into aligned layers for animation. Return SEPARATE images, all with the exact same canvas size and alignment as the original: (1) a clean background with all foreground elements and text removed and the gaps naturally filled; then (2..n) each main foreground element, character, object, badge and title text as its own transparent PNG layer, positioned exactly where it was in the original, everything else fully transparent. Do not add new elements, do not change colors or style.";
+  const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+   method:"POST",signal:gemAbort.signal,
+   headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
+   body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:animImgBlob.type||"image/jpeg",data:b64}}]}],
+    generationConfig:{responseModalities:["IMAGE","TEXT"]}})});
+  if(!resp.ok)throw new Error("HTTP "+resp.status);
+  const json=await resp.json();
+  const parts=[];
+  ((json.candidates||[])[0]?.content?.parts||[]).forEach(pt=>{
+   const d=pt.inlineData||pt.inline_data;if(d&&d.data)parts.push({data:d.data,mime:d.mimeType||d.mime_type})});
+  if(!parts.length)throw new Error("no-image");
+  clearInterval(tick);pct=100;render("وجدات الطبقات");
+  setTimeout(()=>{$("genOverlay").style.display="none";
+   showGeminiLayers(parts);
+   $("geminiLayersInfo").textContent="✅ تفصلات الصورة لـ"+parts.length+" طبقة عبر Google Gemini وتحفظات في مركز الأصول. اختار طبقة، جرّها، وطبّق الحركة.";
+   addOwnTrack("🪄","فصل طبقات","Gemini: "+parts.length+" طبقة",4,{layers:parts.length,model});
+   toast("وجدات "+parts.length+" طبقة 🪄")},500);
+ }catch(e){clearInterval(tick);$("genOverlay").style.display="none";
+  localLayersFallback(e.name==="AbortError"?"تلغات العملية":"النموذج/المفتاح ما جاوبش ("+e.message+")")}
+};
 animSel("layerTitle");
 /* فتح الميزة من المجموعة كيمرر لقسم التحريك */
-document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat.startsWith("فصل الصورة لطبقات")){
+document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat.startsWith("فصل الطبقات عبر")){
  b.onclick=()=>{$("animStage").scrollIntoView({behavior:"smooth",block:"center"});previewAnim()}}});
 
 /* الإعدادات */
