@@ -1,0 +1,11 @@
+{
+  "name": "reels-factory-pro",
+  "private": true,
+  "version": "0.1.1",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
