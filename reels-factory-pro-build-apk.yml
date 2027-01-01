@@ -1,0 +1,86 @@
+name: Build Reels Factory Pro APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Use the Android SDK preinstalled on the runner (setup-android@v3 failed before)
+      - name: Install NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" || yes | sdkmanager "ndk;27.0.12077973"
+      - name: Rust Android targets (arm64 + armv7 cover most phones)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Tauri CLI
+        run: npm install
+      - name: Generate RGBA icons (binary icons are not in the text snapshot)
+        run: |
+          python3 - <<'EOF'
+          import zlib, struct, os
+          def png(path,size):
+              raw=b""
+              for y in range(size):
+                  raw+=b"\x00"
+                  for x in range(size):
+                      cx,cy=size/2,size/2
+                      d=((x-cx)**2+(y-cy)**2)**0.5
+                      tri = cx-size*0.16 < x < cx+size*0.22 and abs(y-cy) < (cx+size*0.22-x)*0.75
+                      raw+= bytes([255,255,255,255]) if tri else (bytes([245,180,60,255]) if d<size*0.42 else bytes([14,165,233,255]))
+              def chunk(k,d): return struct.pack(">I",len(d))+k+d+struct.pack(">I",zlib.crc32(k+d)&0xffffffff)
+              data=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+              open(path,"wb").write(data)
+          os.makedirs("src-tauri/icons",exist_ok=True)
+          for name,size in [("32x32.png",32),("128x128.png",128),("128x128@2x.png",256),("icon.png",512)]:
+              png("src-tauri/icons/"+name,size)
+          EOF
+      - name: Init Android project
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx tauri android init
+      - name: Build APK (unsigned)
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx tauri android build --apk --target aarch64 --target armv7
+      # Android refuses unsigned APKs: sign with a fixed keystore from Secrets
+      # (ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASSWORD) so updates install
+      # over the old version. Falls back to a generated debug key if unset.
+      - name: Sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -1)
+          echo "APK: $APK"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            PASS="$KEYSTORE_PASSWORD"
+          else
+            keytool -genkeypair -keystore release.keystore -alias reelspro -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Reels Factory Pro"
+            PASS="android"
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out reels-factory-pro.apk aligned.apk
+          "$BT/apksigner" verify reels-factory-pro.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: reels-factory-pro-apk
+          path: reels-factory-pro.apk
