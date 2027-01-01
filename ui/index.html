@@ -28,6 +28,8 @@ p{color:var(--mut);line-height:1.7;margin:6px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700;color:var(--ink)}
 .chip.on{background:var(--sky);color:#fff}
+.ctype{position:relative}.ctype.sel{border-color:var(--gold2);background:var(--bg2);outline:2px solid var(--gold)}
+.ctype .sub{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:4px;line-height:1.5}
 input,textarea,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;margin:6px 0}
 label{font-weight:700;font-size:14px}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -74,7 +76,7 @@ summary .help{float:left}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.1 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.2 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -90,6 +92,9 @@ summary .help{float:left}
       <div class="tile" data-mode="text"><span class="ic">✍️</span>نص إلى فيديو</div>
       <div class="tile" data-mode="trend"><span class="ic">🔥</span>على منوال رائج</div>
     </div>
+    <h3 style="margin-top:14px">نوع المحتوى</h3>
+    <div class="grid" id="wizTypes"></div>
+    <p class="small" id="wizTypeInfo"></p>
     <div id="wizSteps" style="display:none">
       <p><b>1.</b> السيناريو &nbsp; <b>2.</b> الذكاء يحلل ويربط المؤثرات &nbsp; <b>3.</b> الإنشاء بالصوت</p>
       <input id="projName" placeholder="اسم المشروع">
@@ -98,6 +103,10 @@ summary .help{float:left}
     </div>
   </div></div>
 
+  <div class="card"><h2>🎭 نوع المحتوى</h2>
+  <p>ماشي غير ثلاثة: اختار النوع وغادي يتبدلو القوالب والهوك وستايل الكابشن والموسيقى على حسابو.</p>
+  <div class="grid" id="contentTypes"></div>
+  <p class="small" id="contentTypeInfo"></p></div>
   <div class="card"><h2>⭐ اقتراحات كل يوم</h2><div id="dailyIdea"></div></div>
   <div class="card"><h2>🔥 أفكار رائجة على الإنترنت</h2><div id="trends"></div>
   <p class="small">اختار فكرة، واضغط «اصنع على منوالو» واكتب نصك — الذكاء يصنع فيديو على نفس الإيقاع. و＋ كتحفظها في «ذكرني».</p></div>
@@ -121,7 +130,7 @@ summary .help{float:left}
   <div id="groups"></div>
   <div class="card"><h2>📤 التصدير</h2>
     <div class="row" id="exportPresets"></div>
-    <p class="warn">⚠️ بصراحة في v0.1.1 Pro: التصدير كيصدّر خطة مونتاج كاملة JSON + أمر FFmpeg للتركيب في الحاسوب. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية في محرك Rust.</p>
+    <p class="warn">⚠️ بصراحة في v0.1.2 Pro: التصدير كيصدّر خطة مونتاج كاملة JSON + أمر FFmpeg للتركيب في الحاسوب. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية في محرك Rust.</p>
     <button class="big" id="exportBtn">شارك خطة المونتاج</button>
     <details style="margin-top:10px"><summary>تفاصيل تقنية</summary><pre id="exportOut"></pre></details>
   </div>
@@ -151,7 +160,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.1 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.2 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -187,12 +196,45 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 function go(scr){document.querySelector('nav button[data-scr="'+scr+'"]').click()}
 
+
+/* ===== تنوع المحتوى: كل نوع بقوالبو وهوكو وكابشنو وموسيقاه ===== */
+const CONTENT_TYPES=[
+{id:"news",icon:"📰",name:"إخباري",templates:["خبر في 30 ثانية","قبل / بعد بالأرقام","سؤال وجواب قانوني"],hook:"دخول مباشر في الخبر من أول ثانية، بلا ألغاز",caption:"أبيض والمهم بالأخضر، فوق منطقة الأمان",music:"هادئة خفيفة تحت الصوت",help:"أخبار وشرح مبسط بالدارجة: هوك مباشر، خطوات، سؤال للتعليقات، ومصدر دقيق."},
+{id:"doc",icon:"🎥",name:"وثائقي",templates:["حكاية مكان","يوم في حياة…","ذاكرة السوق"],hook:"لقطة واسعة وسؤال كيشد: شنو تبدل هنا؟",caption:"هادئ أسفل الشاشة بخط واضح",music:"سينمائية هادئة",help:"قصص حقيقية وأماكن وناس، بإيقاع هادئ ولقطات طويلة شوية."},
+{id:"comedy",icon:"😂",name:"كوميدي",templates:["نكتة بمشهدين","شخصية كتكركب","موقف في السوق"],hook:"وجه قريب والمفاجأة من أول ثانية",caption:"كبير وملون، نفس جملة الكابشن",music:"خفيفة مرحة ومؤثرات مضحكة",help:"ضحك سريع: مفاجأة، رد فعل، وختمة بسؤال تفاعلي. هاشتاغين فقط."},
+{id:"song",icon:"🎤",name:"غنائي",templates:["مقطع أغنية","كلمات على الشاشة","تحدي صوت"],hook:"أقوى سطر في الأغنية هو الأول",caption:"كلمات كتتلون مع الغناء كلمة بكلمة",music:"الأغنية هي البطل، بلا خلفية زائدة",help:"أغاني ومقاطع صوتية: الكلمات متزامنة والإيقاع هو الأساس."},
+{id:"kids",icon:"🧒",name:"أناشيد أطفال",templates:["نشيد الحروف","عدّ معايا","ألوان وحيوانات"],hook:"شخصية لطيفة كتسلم وتسول الأطفال",caption:"كبير بزاف وملون وساهل للقراءة",music:"مرحة بسيطة بإيقاع ثابت",help:"أناشيد وتعليم للأطفال: تكرار، ألوان، وحركات بسيطة آمنة."},
+{id:"edu",icon:"📚",name:"تعليمي",templates:["3 خطوات","غلط وصحيح","سؤال اليوم"],hook:"واش كتعرف علاش…؟ والجواب في الأخير",caption:"نقاط مرتبة والمهم بالأخضر",music:"خفيفة مركزة ما تشتتش",help:"شرح ودروس قصيرة خطوة بخطوة مع مثال وسؤال للمتابعين."},
+{id:"sport",icon:"⚽",name:"رياضي",templates:["أحسن لقطة","تحليل سريع","قبل الماتش"],hook:"اللقطة الحاسمة أولاً ثم الشرح",caption:"حماسي كبير مع النتيجة والأسماء",music:"حماسية بإيقاع سريع",help:"رياضة ومباريات: لقطات قوية، أرقام، وحماس بلا مبالغة."},
+{id:"religion",icon:"🕌",name:"ديني",templates:["آية وشرح مبسط","ذكر اليوم","قصة قصيرة"],hook:"آية ولا حديث صحيح بمصدره من الأول",caption:"هادئ محترم، نص واضح بلا زخرفة زائدة",music:"أناشيد هادئة بلا آلات إلا اخترتي",help:"محتوى ديني هادئ ومحترم، بمصادر صحيحة وبلا فتوى."},
+{id:"cooking",icon:"🧑‍🍳",name:"طبخ",templates:["وصفة في دقيقة","3 مكونات فقط","غلطات المطبخ"],hook:"النتيجة الشهية أولاً: شوف كيفاش جات!",caption:"المقادير والخطوات فوق منطقة الأمان",music:"خفيفة دافئة",help:"وصفات سريعة: النتيجة أولاً، مقادير دقيقة، وخطوات واضحة."},
+{id:"travel",icon:"✈️",name:"سفر",templates:["مدينة في يوم","أرخص طريق","بلاصة مخفية"],hook:"أجمل لقطة والسؤال: فين هادي؟",caption:"اسم البلاصة والثمن واضحين",music:"مبهجة خفيفة",help:"سفر وأماكن: لقطات جميلة، أثمنة حقيقية، ونصائح عملية."}
+];
+let contentType=store.get("contentType","news");
+function ctById(id){return CONTENT_TYPES.find(c=>c.id===id)||CONTENT_TYPES[0]}
+function renderContentTypes(){
+  const html=CONTENT_TYPES.map(c=>'<div class="tile ctype'+(c.id===contentType?" sel":"")+'" data-ctype="'+c.id+'"><span class="ic">'+c.icon+'</span>'+esc(c.name)+'<span class="sub">'+esc(c.templates[0])+'</span><button class="help" data-ctype-help="'+c.id+'" title="شرح">؟</button></div>').join("");
+  $("contentTypes").innerHTML=html;$("wizTypes").innerHTML=html;
+  const c=ctById(contentType);
+  const info=c.icon+" "+c.name+" — الهوك: "+c.hook+" · الكابشن: "+c.caption+" · الموسيقى: "+c.music;
+  $("contentTypeInfo").textContent=info;$("wizTypeInfo").textContent=info;
+  document.querySelectorAll("[data-ctype]").forEach(t=>t.onclick=()=>setContentType(t.dataset.ctype,true));
+  document.querySelectorAll("[data-ctype-help]").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=ctById(b.dataset.ctypeHelp);
+    openModal("؟ "+c.icon+" "+c.name,"<p>"+esc(c.help)+"</p><p><b>القوالب:</b> "+esc(c.templates.join(" · "))+"</p><p><b>الهوك:</b> "+esc(c.hook)+"</p><p><b>الكابشن:</b> "+esc(c.caption)+"</p><p><b>الموسيقى:</b> "+esc(c.music)+"</p><button class='btn sky' style='width:100%' onclick='closeModal()'>فهمت ✅</button>")});
+  renderTemplates();
+}
+function setContentType(id,announce){contentType=id;store.set("contentType",id);renderContentTypes();
+  if(announce)toast("نوع المحتوى: "+ctById(id).name+" "+ctById(id).icon)}
+function renderTemplates(){const c=ctById(contentType);
+  $("templates").innerHTML=c.templates.map(t=>'<div class="tile" data-tpl="'+esc(t)+'"><span class="ic">'+c.icon+'</span>'+esc(t)+'<span class="sub">'+esc(c.name)+'</span></div>').join("");
+  document.querySelectorAll("[data-tpl]").forEach(t=>t.onclick=()=>startWizard("ai","قالب "+c.name+": "+t.dataset.tpl+"\nالهوك: "+c.hook+"\n"));}
+
 /* المشاريع */
 let projects=store.get("projects",[]), reminders=store.get("reminders",[]);
 let current=store.get("current",null);
 function saveProjects(){store.set("projects",projects);store.set("current",current);renderProjects()}
 function renderProjects(){
-  $("projects").innerHTML=projects.length?projects.map((p,i)=>'<div class="item"><div class="grow"><b>'+esc(p.name)+'</b><div class="small">'+esc(p.mode)+' · '+esc(p.date)+'</div></div><button class="btn" data-open="'+i+'">افتح</button></div>').join(""):'<p>ما عندك حتى مشروع بعد. اضغط «＋ مشروع جديد».</p>';
+  $("projects").innerHTML=projects.length?projects.map((p,i)=>'<div class="item"><div class="grow"><b>'+esc(p.name)+'</b><div class="small">'+esc(ctById(p.contentType||'news').name)+' · '+esc(p.mode)+' · '+esc(p.date)+'</div></div><button class="btn" data-open="'+i+'">افتح</button></div>').join(""):'<p>ما عندك حتى مشروع بعد. اضغط «＋ مشروع جديد».</p>';
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{current=projects[+b.dataset.open];saveProjects();loadTimeline();go("editor");toast("تفتح مشروع: "+current.name)});
   $("reminders").innerHTML=reminders.length?reminders.map((r,i)=>'<div class="item"><div class="grow"><b>'+esc(r)+'</b></div><button class="btn" data-rem="'+i+'">اصنع على منوالو</button></div>').join(""):'<p>حفظ أي فكرة عجباتك بـ＋ وغادي تلقاها هنا.</p>';
   document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>startWizard("trend",reminders[+b.dataset.rem]));
@@ -204,7 +246,7 @@ $("newProjectBtn").onclick=()=>{$("wizard").style.display="block"};
 document.querySelectorAll("[data-mode]").forEach(t=>t.onclick=()=>startWizard(t.dataset.mode));
 $("createProjBtn").onclick=()=>{
   const name=$("projName").value.trim()||"مشروع بلا اسم";
-  current={name,mode:wizMode,script:$("projScript").value,date:new Date().toLocaleDateString("ar-MA"),
+  current={name,mode:wizMode,contentType,script:$("projScript").value,date:new Date().toLocaleDateString("ar-MA"),
     tracks:defaultTracks($("projScript").value)};
   projects.unshift(current);saveProjects();loadTimeline();go("editor");toast("تصاوب المشروع ✅");
 };
@@ -217,9 +259,7 @@ const trends=["ريلز الأرقام المنفجرة 19,4 مليار","شخص
 $("trends").innerHTML=trends.map((t,i)=>'<div class="item"><div class="grow"><b>'+esc(t)+'</b></div><button class="btn" data-trend="'+i+'">اصنع على منوالو</button><button class="btn" data-save="'+i+'">＋</button></div>').join("");
 document.querySelectorAll("[data-trend]").forEach(b=>b.onclick=()=>startWizard("trend",trends[+b.dataset.trend]));
 document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{reminders.unshift(trends[+b.dataset.save]);store.set("reminders",reminders);renderProjects();toast("تحفظات في ذكرني 🔖")});
-const templates=[["📰","أخبار السوق"],["😂","كوميديا قصيرة"],["🌙","رمضان كريم"],["⚽","رياضة"],["🧑‍🍳","وصفة سريعة"],["💰","القدرة الشرائية"]];
-$("templates").innerHTML=templates.map(t=>'<div class="tile" data-tpl="'+esc(t[1])+'"><span class="ic">'+t[0]+'</span>'+esc(t[1])+'</div>').join("");
-document.querySelectorAll("[data-tpl]").forEach(t=>t.onclick=()=>startWizard("ai","قالب: "+t.dataset.tpl));
+renderContentTypes();
 
 /* الخط الزمني متعدد المسارات */
 function defaultTracks(script){
@@ -229,7 +269,7 @@ function defaultTracks(script){
     {name:"💬 كابشن",cls:"t2",clips:scenes.map(s=>({label:s.slice(0,28),sec:5}))},
     {name:"Aa نصوص",cls:"t3",clips:[{label:"العنوان",sec:3}]},
     {name:"✨ مؤثرات",cls:"t4",clips:[{label:"Zoom",sec:2},{label:"Flash",sec:1}]},
-    {name:"🎵 موسيقى",cls:"t5",clips:[{label:"خلفية هادئة",sec:15}]},
+    {name:"🎵 موسيقى",cls:"t5",clips:[{label:"موسيقى: "+ctById(contentType).music,sec:15}]},
     {name:"🎙️ صوت",cls:"t2",clips:[{label:"تعليق صوتي",sec:15}]}
   ];
 }
@@ -261,6 +301,7 @@ $("groups").innerHTML=groups.map(g=>'<details class="group"><summary>'+g[0]+'</s
 /* ===== مساعدة ؟ + لوحات ميزات خدامة ===== */
 const HELP={
 "شنو غادي تصنع اليوم؟ ☕":"هنا كتبدا أي فيديو: اضغط مشروع جديد واختار الطريقة اللي تناسبك.",
+"🎭 نوع المحتوى":"اختار نوع المحتوى: إخباري، وثائقي، كوميدي، غنائي، أناشيد أطفال، تعليمي، رياضي، ديني، طبخ، سفر. كل نوع عندو قالبو وهوكو وستايل الكابشن والموسيقى ديالو، وكل بلاطة عندها ؟ كتشرحها.",
 "⭐ اقتراحات كل يوم":"كل نهار اقتراح جديد على حساب محتواك، باش ما تبقاش حاصل شنو تصور.",
 "🔥 أفكار رائجة على الإنترنت":"أفكار منتشرة دابا. اصنع على منوالها بنصك، ولا احفظها بـ＋ في ذكرني.",
 "🧩 قوالب جاهزة":"قوالب مرتبة جاهزة: أخبار، كوميديا، رمضان… تختار وتكمل غير النص.",
@@ -393,11 +434,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.1",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.2",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+    contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
+    style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.1 Pro: خطة مونتاج + FFmpeg. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية."};
+    note:"v0.1.2 Pro: خطة مونتاج + FFmpeg. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
