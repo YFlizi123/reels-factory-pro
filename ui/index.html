@@ -185,7 +185,7 @@ summary .help{float:left}
     <details open><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات لتحت التايملاين — كل خاصية/حركة في مسارها بأيقونتها:</summary><div class="tl" id="timeline"></div></details><div class="shortcutBar"><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
   </div>
 
-  <div class="card"><h2>✨ تحريك العناصر Animate</h2>
+  <div class="card"><h2>🪄 فصل الصورة لطبقات Magic Layers بحال Canva + تحريك العناصر</h2>
   <p>بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات، واختار الحركة ولا ارسم مسارك. اضغط على أي طبقة في المعاينة باش تختارها.</p>
   <div class="animStage" id="animStage">
     <div class="animLayer" id="layerBg" data-layer="الخلفية">🏞️</div>
@@ -500,8 +500,9 @@ const SHORTCUTS=[
    ["🤖 قص بالذكاء: حذف الصمت","يكشف السكوت ويقترح حذفه","cutSilence"],
    ["🤖 قص بالذكاء: تقسيم مشاهد","يقسم الفيديو لمشاهد","cutScene"]]},
  {id:"effects",icon:"✨",name:"مؤثرات",track:3,options:[]},
- {id:"animate",icon:"🪄",name:"تحريك",track:3,options:[
-   ["🖼️ حرّك صورة","بحال Canva: طبقات ومسار","animate"],
+ {id:"animate",icon:"🪄",name:"فصل طبقات",track:3,options:[
+   ["🪄 فصل الصورة لطبقات Magic Layers","بحال Canva: خلفية/عنوان/شخصية/شارة","animate"],
+   ["✨ تحريك العناصر","حركة جاهزة ولا مسار مخصص","animate"],
    ["✨ مؤثر حركة","Zoom / Flash / نبض","effects"]]},
  {id:"video",icon:"🎞️",name:"فيديو",track:0,options:[
    ["📂 استورد فيديو","من المعرض","importVideo"],
@@ -646,7 +647,7 @@ document.querySelectorAll(".shortcut").forEach(b=>b.onclick=()=>openShortcut(SHO
 const groups=[
  ["✍️ النص",[["السيناريو","تقسيم لمشاهد بمدة ولقطة مقترحة"],["الكابشن","كلمة بكلمة، المهم بالأخضر"],["حزمة النشر","عنوان + وصف + هاشتاغات"]]],
  ["🎙️ الصوت",[["التعليق الصوتي","توليد بمفتاح قسم الصوت"],["الموسيقى الخلفية","توليد من Google بمفتاح الموسيقى"],["المؤثرات الصوتية","مرتبطة بالنص والمشاهد"],["خفض الموسيقى","Auto-ducking تحت الصوت"]]],
- ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["تحريك العناصر Animate","ظهور، انزلاق، تكبير، دوران، نبض ومسار مخصص"],["الغلاف","صورة عمودية 1080×1920"]]],
+ ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["فصل الصورة لطبقات Magic Layers + تحريك العناصر","بحال Canva: فصل طبقات ثم ظهور، انزلاق، تكبير، دوران، نبض ومسار مخصص"],["الغلاف","صورة عمودية 1080×1920"]]],
  ["🎚️ الاحترافي",[["نقاط الحركة Keyframes","حركة وحجم وشفافية"],["منحنى السرعة","Speed ramping"],["الألوان وLUT","عجلات لون ومناظير"],["الأقنعة والتتبع","Mask + Tracking"],["متعدد الكاميرات","Multicam + Proxy"]]]
 ];
 $("groups").innerHTML=groups.map(g=>'<details class="group"><summary>'+g[0]+'</summary><div class="in">'+
@@ -1025,7 +1026,7 @@ $("animApplyBtn").onclick=()=>{const presetName=(ANIM_PRESETS.find(a=>a[1]===ani
   addOwnTrack("🪄","تحريك",lbl,Math.max(1,Math.round(dur)),{anim:animData});previewAnim();toast("تطبقات الحركة وتزادت للخط الزمني ✨")})};
 animSel("layerTitle");
 /* فتح الميزة من المجموعة كيمرر لقسم التحريك */
-document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat==="تحريك العناصر Animate"){
+document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat.startsWith("فصل الصورة لطبقات")){
  b.onclick=()=>{$("animStage").scrollIntoView({behavior:"smooth",block:"center"});previewAnim()}}});
 
 /* الإعدادات */
