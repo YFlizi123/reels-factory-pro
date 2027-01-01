@@ -73,10 +73,25 @@ video#preview{box-shadow:0 16px 40px rgba(0,0,0,.25);border:3px solid var(--card
 nav{box-shadow:0 -8px 24px rgba(23,48,66,.08)}
 details.group{box-shadow:0 8px 22px rgba(23,48,66,.06)}
 summary .help{float:left}
+
+.animStage{position:relative;aspect-ratio:9/16;max-height:46vh;margin:auto;width:min(100%,300px);background:linear-gradient(180deg,#bae6fd,#fef3c7);border-radius:18px;overflow:hidden;border:3px solid var(--card);box-shadow:0 14px 34px rgba(0,0,0,.18);touch-action:manipulation}
+.animLayer{position:absolute;cursor:pointer;font-weight:900;text-align:center;transition:outline .15s}
+.animLayer.sel{outline:3px dashed var(--gold2);outline-offset:3px}
+#layerBg{inset:0;background:linear-gradient(180deg,#7dd3fc,#fde68a);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18%;font-size:44px}
+#layerTitle{top:8%;left:8%;right:8%;background:rgba(10,30,50,.82);color:#fff;border-radius:14px;padding:12px;font-size:22px}
+#layerChar{bottom:16%;left:32%;font-size:76px}
+#layerBadge{top:26%;right:8%;background:var(--gold);color:#3a2a00;border-radius:999px;padding:8px 14px}
+#layerImg{top:38%;left:10%;width:38%;border-radius:14px;display:none}
+.pathDot{position:absolute;width:14px;height:14px;border-radius:50%;background:#e11d48;border:2px solid #fff;transform:translate(-50%,-50%);z-index:5}
+@keyframes anFade{from{opacity:0}to{opacity:1}}
+@keyframes anSlide{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes anZoom{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes anSpin{from{transform:rotate(-180deg) scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes anPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.3 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.4 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -127,10 +142,33 @@ summary .help{float:left}
     <div class="tl" id="timeline"></div>
     <p class="small">اضغط على أي مقطع باش تختارو. المسارات: فيديو، كابشن، نصوص، مؤثرات، موسيقى، صوت.</p>
   </div>
+
+  <div class="card"><h2>✨ تحريك العناصر Animate</h2>
+  <p>بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات، واختار الحركة ولا ارسم مسارك. اضغط على أي طبقة في المعاينة باش تختارها.</p>
+  <div class="animStage" id="animStage">
+    <div class="animLayer" id="layerBg" data-layer="الخلفية">🏞️</div>
+    <img class="animLayer" id="layerImg" data-layer="الصورة" alt="">
+    <div class="animLayer" id="layerTitle" data-layer="العنوان">أخبار السوق</div>
+    <div class="animLayer" id="layerBadge" data-layer="الشارة">جديد 🔥</div>
+    <div class="animLayer" id="layerChar" data-layer="الشخصية">☕</div>
+  </div>
+  <label>جيب صورة للتحريك<input type="file" id="animImgFile" accept="image/*"></label>
+  <div class="row" id="animLayers"></div>
+  <h3 style="margin-top:12px">الحركة</h3>
+  <div class="row" id="animPresets"></div>
+  <label>المدة بالثواني <span id="animDurVal">2</span><input type="range" id="animDur" min="0.5" max="6" step="0.5" value="2"></label>
+  <label>التأخير بالثواني <span id="animDelayVal">0</span><input type="range" id="animDelay" min="0" max="3" step="0.5" value="0"></label>
+  <label>النعومة<select id="animEase"><option value="ease">ناعمة</option><option value="ease-in-out">ناعمة من الجهتين</option><option value="cubic-bezier(.34,1.56,.64,1)">نطّة خفيفة</option><option value="linear">ثابتة</option></select></label>
+  <div class="row"><button class="btn sky" id="animPreviewBtn">▶️ عاين الحركة</button>
+  <button class="btn" id="animPathBtn">✏️ ارسم مسار مخصص</button>
+  <button class="btn" id="animPathClear">مسح المسار</button></div>
+  <p class="small" id="animPathInfo">المسار المخصص: اضغط «ارسم» ثم اضغط نقاط في المعاينة، والعنصر غادي يتبعها.</p>
+  <button class="big" id="animApplyBtn" style="margin-top:10px">✅ طبّق الحركة على المشروع</button>
+  </div>
   <div id="groups"></div>
   <div class="card"><h2>📤 التصدير</h2>
     <div class="row" id="exportPresets"></div>
-    <p class="warn">⚠️ بصراحة في v0.1.3 Pro: التصدير كيصدّر خطة مونتاج كاملة JSON + أمر FFmpeg للتركيب في الحاسوب. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية في محرك Rust.</p>
+    <p class="warn">⚠️ بصراحة في v0.1.4 Pro: التصدير كيصدّر خطة مونتاج كاملة JSON + أمر FFmpeg للتركيب في الحاسوب. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية في محرك Rust.</p>
     <button class="big" id="exportBtn">شارك خطة المونتاج</button>
     <details style="margin-top:10px"><summary>تفاصيل تقنية</summary><pre id="exportOut"></pre></details>
   </div>
@@ -160,7 +198,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.3 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.4 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -292,7 +330,7 @@ $("mainVideo").onchange=e=>{const f=e.target.files[0];if(!f)return;$("preview").
 const groups=[
  ["✍️ النص",[["السيناريو","تقسيم لمشاهد بمدة ولقطة مقترحة"],["الكابشن","كلمة بكلمة، المهم بالأخضر"],["حزمة النشر","عنوان + وصف + هاشتاغات"]]],
  ["🎙️ الصوت",[["التعليق الصوتي","توليد بمفتاح قسم الصوت"],["الموسيقى الخلفية","توليد من Google بمفتاح الموسيقى"],["المؤثرات الصوتية","مرتبطة بالنص والمشاهد"],["خفض الموسيقى","Auto-ducking تحت الصوت"]]],
- ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["الغلاف","صورة عمودية 1080×1920"]]],
+ ["🖼️ الصورة",[["لقطات B-Roll","مكتبة لقطاتك وبحث بالوسوم"],["المقدمة والنهاية","قوالب 3 ثواني باللوجو واسم القناة"],["موشن غرافيك الأرقام","أرقام كتنفجر وتتحرك"],["تحريك العناصر Animate","ظهور، انزلاق، تكبير، دوران، نبض ومسار مخصص"],["الغلاف","صورة عمودية 1080×1920"]]],
  ["🎚️ الاحترافي",[["نقاط الحركة Keyframes","حركة وحجم وشفافية"],["منحنى السرعة","Speed ramping"],["الألوان وLUT","عجلات لون ومناظير"],["الأقنعة والتتبع","Mask + Tracking"],["متعدد الكاميرات","Multicam + Proxy"]]]
 ];
 $("groups").innerHTML=groups.map(g=>'<details class="group"><summary>'+g[0]+'</summary><div class="in">'+
@@ -326,6 +364,8 @@ const HELP={
 "لقطات B-Roll":"لقطات توضيحية فوق الكلام باش الفيديو ما يبقاش جامد.",
 "المقدمة والنهاية":"بداية وخاتمة قصيرة باللوجو واسم القناة ودعوة للمتابعة.",
 "موشن غرافيك الأرقام":"الأرقام المهمة كتكبر وتتحرك باش العين تشدها.",
+"تحريك العناصر Animate":"بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات (خلفية، عنوان، شخصية، شارة)، اختار حركة جاهزة: ظهور، انزلاق، تكبير، دوران، نبض، ولا ارسم مسار مخصص بالنقاط. حدد المدة والتأخير والنعومة، عاين، وطبّق — كتزيد مقطع حركة في الخط الزمني.",
+"✨ تحريك العناصر Animate":"بحال Canva: اختار صورة ولا عنصر، فصلو لطبقات، اختار حركة ولا ارسم مسارك، حدد المدة والتأخير والنعومة، عاين وطبّق في الخط الزمني.",
 "الغلاف":"صورة عمودية جذابة بعنوان كبير فوقها.",
 "نقاط الحركة Keyframes":"تحدد بداية ونهاية الحركة: زوم، تحريك، شفافية.",
 "منحنى السرعة":"تسرّع وتبطّئ أجزاء من المقطع بسلاسة.",
@@ -451,17 +491,65 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.3",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.4",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.3 Pro: خطة مونتاج + FFmpeg. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية."};
+    note:"v0.1.4 Pro: خطة مونتاج + FFmpeg. التصدير MP4 المباشر داخل الهاتف هو الخطوة الجاية."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
 };
+
+
+/* ===== تحريك العناصر Animate بحال Canva ===== */
+const ANIM_PRESETS=[["ظهور","anFade"],["انزلاق","anSlide"],["تكبير","anZoom"],["دوران","anSpin"],["نبض","anPulse"],["مسار مخصص","path"]];
+let animLayer="layerTitle",animPreset="anFade",animPath=[],animDrawing=false;
+const layerIds=[["layerBg","🏞️ الخلفية"],["layerImg","🖼️ الصورة"],["layerTitle","✍️ العنوان"],["layerBadge","🏷️ الشارة"],["layerChar","☕ الشخصية"]];
+function animSel(id){animLayer=id;document.querySelectorAll(".animLayer").forEach(el=>el.classList.toggle("sel",el.id===id));
+ document.querySelectorAll("#animLayers .chip").forEach(c=>c.classList.toggle("on",c.dataset.layer===id))}
+$("animLayers").innerHTML=layerIds.map(l=>'<button class="chip" data-layer="'+l[0]+'">'+l[1]+'</button>').join("");
+document.querySelectorAll("#animLayers .chip").forEach(c=>c.onclick=()=>animSel(c.dataset.layer));
+document.querySelectorAll(".animLayer").forEach(el=>el.addEventListener("click",e=>{if(animDrawing)return;e.stopPropagation();animSel(el.id)}));
+$("animPresets").innerHTML=ANIM_PRESETS.map((a,i)=>'<button class="chip'+(i===0?" on":"")+'" data-anim="'+a[1]+'">'+a[0]+'</button>').join("");
+document.querySelectorAll("#animPresets .chip").forEach(c=>c.onclick=()=>{animPreset=c.dataset.anim;
+ document.querySelectorAll("#animPresets .chip").forEach(x=>x.classList.toggle("on",x===c));previewAnim()});
+$("animImgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=$("layerImg");
+ img.src=URL.createObjectURL(f);img.style.display="block";saveAsset(f,"صورة");animSel("layerImg");toast("تحمّلات الصورة وتحفظات في الأصول 🖼️")};
+$("animDur").oninput=e=>$("animDurVal").textContent=e.target.value;
+$("animDelay").oninput=e=>$("animDelayVal").textContent=e.target.value;
+$("animPathBtn").onclick=()=>{animDrawing=!animDrawing;animPreset="path";
+ document.querySelectorAll("#animPresets .chip").forEach(x=>x.classList.toggle("on",x.dataset.anim==="path"));
+ $("animPathInfo").textContent=animDrawing?"✏️ اضغط نقاط في المعاينة باش ترسم المسار…":"المسار واجد: "+animPath.length+" نقطة. عاين الحركة.";
+ toast(animDrawing?"اضغط نقاط في المعاينة ✏️":"ساليتي رسم المسار")};
+$("animPathClear").onclick=()=>{animPath=[];document.querySelectorAll(".pathDot").forEach(d=>d.remove());
+ $("animPathInfo").textContent="تمسح المسار."};
+$("animStage").addEventListener("click",e=>{if(!animDrawing)return;const r=$("animStage").getBoundingClientRect();
+ const x=Math.round((e.clientX-r.left)/r.width*100),y=Math.round((e.clientY-r.top)/r.height*100);
+ animPath.push([x,y]);const d=document.createElement("div");d.className="pathDot";d.style.left=x+"%";d.style.top=y+"%";
+ $("animStage").appendChild(d);$("animPathInfo").textContent="المسار: "+animPath.length+" نقطة"});
+function previewAnim(){const el=$(animLayer);if(!el)return;const dur=+$("animDur").value,delay=+$("animDelay").value,ease=$("animEase").value;
+ el.getAnimations().forEach(a=>a.cancel());el.style.animation="none";void el.offsetWidth;
+ if(animPreset==="path"){if(animPath.length<2){toast("ارسم جوج نقاط على الأقل للمسار ✏️");return}
+  const frames=animPath.map(pt=>({left:"calc("+pt[0]+"% - 30px)",top:"calc("+pt[1]+"% - 30px)",opacity:1}));
+  el.animate(frames,{duration:dur*1000,delay:delay*1000,easing:ease,fill:"both"});}
+ else{el.style.animation=animPreset+" "+dur+"s "+ease+" "+delay+"s both";
+  if(animPreset==="anPulse")el.style.animationIterationCount="3";}}
+$("animPreviewBtn").onclick=previewAnim;
+$("animApplyBtn").onclick=()=>{const presetName=(ANIM_PRESETS.find(a=>a[1]===animPreset)||[])[0]||animPreset;
+ const layerName=($(animLayer)||{}).dataset?$(animLayer).dataset.layer:animLayer;
+ runGeneration("تحريك «"+layerName+"» — "+presetName,["كنفصل الطبقات","كنركّب الحركة","كنضبط المدة والنعومة","كنحفظ في مركز الأصول","اللمسات الأخيرة"],()=>{
+  if(!current)loadTimeline();const dur=+$("animDur").value;
+  const tr=current.tracks[Math.min(3,current.tracks.length-1)];
+  tr.clips.push({label:("✨ "+presetName+": "+layerName).slice(0,42),sec:Math.max(1,Math.round(dur)),
+   anim:{layer:layerName,preset:presetName,duration:dur,delay:+$("animDelay").value,easing:$("animEase").value,path:animPreset==="path"?animPath:[]}});
+  saveProjects();loadTimeline();previewAnim();toast("تطبقات الحركة وتزادت للخط الزمني ✨")})};
+animSel("layerTitle");
+/* فتح الميزة من المجموعة كيمرر لقسم التحريك */
+document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat==="تحريك العناصر Animate"){
+ b.onclick=()=>{$("animStage").scrollIntoView({behavior:"smooth",block:"center"});previewAnim()}}});
 
 /* الإعدادات */
 $("channelName").value=store.get("channel","أخبار السوق");
