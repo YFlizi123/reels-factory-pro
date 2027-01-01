@@ -130,6 +130,13 @@ summary .help{float:left}
 .shortcutBar .shortcut.on{background:var(--bg2);color:var(--sky)}
 .clipTools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 2px}
 .clipTools .btn{min-height:44px;font-size:14px;padding:8px 12px}
+.transport .histBtn{font-size:24px;background:var(--bg2);border-radius:50%;width:52px;height:52px}
+.transport .histBtn:disabled{opacity:.32}
+.sheet{position:relative}
+.sheet:before{content:"";display:block;width:54px;height:6px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+.kfGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kfPoint{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:700}
+#preview,#previewPoster{transform-origin:center center}
 .track.applied{background:linear-gradient(90deg,#dcfce7,transparent);border:2px solid var(--ok);border-radius:14px;padding:6px}
 .clip.new{animation:newClip 1.2s ease 3;outline:3px solid var(--ok)}
 @keyframes newClip{50%{transform:scale(1.06);filter:brightness(1.25)}}
@@ -139,7 +146,7 @@ summary .help{float:left}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.9 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.10 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -185,7 +192,7 @@ summary .help{float:left}
     <div class="previewWrap"><video id="preview" playsinline muted preload="metadata"></video><img id="previewPoster" alt="معاينة الفيديو"><div id="previewCaption"></div></div>
     <p class="small" id="previewStatus">اختار فيديو من «ملفات» لتحت وغادي تبان المعاينة هنا.</p>
     <input type="file" id="mainVideo" accept="video/*,.mp4,.mov,.webm,.mkv" style="display:none">
-    <div class="transport"><button id="prevBtn" title="البداية">⏮️</button><button id="playBtn" title="تشغيل">▶️</button><button id="nextBtn" title="النهاية">⏭️</button></div>
+    <div class="transport"><button id="undoBtn" class="histBtn" title="تراجع">↩️</button><button id="prevBtn" title="البداية">⏮️</button><button id="playBtn" title="تشغيل">▶️</button><button id="nextBtn" title="النهاية">⏭️</button><button id="redoBtn" class="histBtn" title="إعادة">↪️</button></div>
     <div class="ruler" id="ruler"></div>
     <div class="stripWrap"><div class="playhead" id="playhead" style="right:10px"></div><div class="strip" id="strip"></div></div>
     <div class="clipTools"><button class="btn" id="dupClipBtn">⧉ تكرار</button><button class="btn" id="delClipBtn">🗑️ حذف</button><button class="btn" id="addTrackBtn">＋ مسار</button></div>
@@ -257,7 +264,7 @@ summary .help{float:left}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.9 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.10 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -337,8 +344,29 @@ function ensureProject(){
   if(i<0)projects.unshift(current);else projects[i]=current;
   return current;
 }
+let undoStack=[],redoStack=[],lastSnapshot=null,restoringHistory=false;
+function snapshotProject(){return current?JSON.stringify(current):null}
+function updateHistoryButtons(){
+  const u=$("undoBtn"),r=$("redoBtn");if(!u||!r)return;
+  u.disabled=!undoStack.length;r.disabled=!redoStack.length;
+}
+function restoreSnapshot(json,label){
+  if(!json)return;
+  restoringHistory=true;
+  current=JSON.parse(json);ensureProject();
+  store.set("projects",projects);store.set("current",current);
+  selClip=null;loadTimeline();updateHistoryButtons();
+  restoringHistory=false;lastSnapshot=snapshotProject();
+  toast(label);
+}
 function saveProjects(){
   ensureProject();
+  const snap=snapshotProject();
+  if(!restoringHistory&&lastSnapshot&&snap!==lastSnapshot){
+    undoStack.push(lastSnapshot);if(undoStack.length>60)undoStack.shift();
+    redoStack=[];
+  }
+  lastSnapshot=snap;updateHistoryButtons();
   store.set("projects",projects);store.set("current",current);
   const back=store.get("current",null);
   if(!back||back.id!==current.id||JSON.stringify(back.tracks)!==JSON.stringify(current.tracks))
@@ -398,6 +426,7 @@ function loadTimeline(){
     if(c&&(c.kind==="music"||c.kind==="sfx"||c.kind==="audio"))playClipAudio(c).catch(e=>toast("ما قدرناش نشغلو الصوت: "+e.message));
     else if(c&&c.kind==="voice")speakText(c.text||c.label);
     else if(c&&(c.kind==="caption"||c.kind==="text"))setPreviewCaption(c.text||c.label);
+    else if(c&&c.kind==="keyframes")playKeyframes(c.target,c.points,c.sec);
     loadTimeline()});
   renderStrip();document.querySelectorAll("[data-addclip]").forEach(b=>b.onclick=()=>{current.tracks[+b.dataset.addclip].clips.push({label:"مقطع جديد",sec:3,_new:true});saveProjects();loadTimeline()});
 }
@@ -408,7 +437,11 @@ function setPreviewCaption(text){
 }
 $("dupClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أولاً");const[ti,ci]=selClip;current.tracks[ti].clips.splice(ci+1,0,{...current.tracks[ti].clips[ci]});saveProjects();loadTimeline()};
 $("delClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أولاً");current.tracks[selClip[0]].clips.splice(selClip[1],1);selClip=null;saveProjects();loadTimeline()};
-$("addTrackBtn").onclick=()=>{current.tracks.push({name:"🎚️ مسار "+(current.tracks.length+1),cls:"t"+(1+current.tracks.length%5),clips:[{label:"جديد",sec:4}]});saveProjects();loadTimeline()};
+$("addTrackBtn").onclick=()=>{current.tracks.push({name:"🎚️ مسار "+(current.tracks.length+1),cls:"t"+(1+current.tracks.length%5),clips:[{label:"جديد",sec:4,_new:true}]});saveProjects();loadTimeline()};
+$("undoBtn").onclick=()=>{if(!undoStack.length)return toast("ما كاين حتى حاجة للتراجع ↩️");
+  redoStack.push(snapshotProject());restoreSnapshot(undoStack.pop(),"تراجعنا خطوة ↩️")};
+$("redoBtn").onclick=()=>{if(!redoStack.length)return toast("ما كاين حتى حاجة للإعادة ↪️");
+  undoStack.push(snapshotProject());restoreSnapshot(redoStack.pop(),"عدنا خطوة لقدام ↪️")};
 $("playBtn").onclick=async()=>{const v=$("preview");
   if(v.src){$("previewPoster").style.display="none";
     try{if(v.paused){await v.play();playTimelineMusic()}else{v.pause();stopTimelineAudio()}}
@@ -546,6 +579,8 @@ const SHORTCUTS=[
    ["🪄 فصل الطبقات عبر Google Gemini","Google Gemini: خلفية نظيفة + عناصر شفافة","animate"],
    ["✨ تحريك العناصر","حركة جاهزة ولا مسار مخصص","animate"],
    ["✨ مؤثر حركة","Zoom / Flash / نبض","effects"]]},
+ {id:"keyframes",icon:"◆",name:"نقاط الحركة",track:3,options:[
+   ["◆ نقاط الحركة Keyframes","زوم داخل/خارج + تحريك العنصر","keyframes"]]},
  {id:"video",icon:"🎞️",name:"فيديو",track:0,options:[
    ["📂 استورد فيديو","من المعرض","importVideo"],
    ["🤖 ولّد فيديو","بالذكاء الاصطناعي","ai"]]}
@@ -752,8 +787,9 @@ function openCut(action){
 function shortcutAction(sc,action,label){
   closeModal();
   if(action==="importVideo"){$("mainVideo").click();return}
-  if(action==="assets"){go("assets");return}
-  if(action==="animate"){$("animStage").scrollIntoView({behavior:"smooth",block:"center"});$("animImgFile").click();return}
+  if(action==="assets"){openAssetsSheet();return}
+  if(action==="keyframes"){openKeyframes();return}
+  if(action==="animate"){openAnimateSheet();return}
   if(action==="cutNormal"||action==="cutSilence"||action==="cutScene"){openCut(action);return}
   if(action==="effects"){openShortcut(SHORTCUTS.find(x=>x.id==="effects"));return}
   if(action==="importCaption"||action==="importAudio"){
@@ -776,7 +812,7 @@ function shortcutAction(sc,action,label){
       }catch(e){toast("⚠️ "+e.message)}};
     inp.click();return;
   }
-  if(action==="imageVideo"){$("animStage").scrollIntoView({behavior:"smooth",block:"center"});$("animImgFile").click();toast("اختار الصورة وحرّكها 🖼️");return}
+  if(action==="imageVideo"){openAnimateSheet();return}
   /* own / ai / textVideo / textImage: لوحة صغيرة بلا هبوط لتحت */
   const isAI=action==="ai"||action==="textVideo"||action==="textImage";
   openModal(sc.icon+" "+label,
@@ -839,6 +875,151 @@ async function createPosterClip(text,sec=4){
   const file=new File([blob],"صورة-"+Date.now()+".png",{type:"image/png"});
   const assetId=await saveAsset(file,"صورة");
   return addOwnTrack("🖼️","صورة",text,sec,{kind:"image",text,assetId});
+}
+
+/* ===== البقاء في المحرر: لوحات من لتحت ===== */
+async function openAssetsSheet(){
+  openModal("🗄️ الأصول — بلا ما تخرج من المحرر","<p>كنجيب الأصول المحفوظة في هاتفك…</p>");
+  try{
+    if(!db)await openDB();
+    if(!db)throw new Error("قاعدة الأصول ما تفتحاتش");
+    const list=await new Promise((res,rej)=>{
+      const r=db.transaction("assets").objectStore("assets").getAll();
+      r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(new Error("تعذر قراءة الأصول"))});
+    openModal("🗄️ الأصول — اختار وغادي يتزاد هنا",
+      list.length?"<div class='sheetOptions'>"+list.slice(-20).reverse().map(a=>
+        "<button data-sheet-asset='"+a.id+"'>"+esc(a.name)+"<span class='sub'>"+esc(a.type)+" · تستعمل "+a.uses+" مرة</span></button>").join("")+"</div>"
+      :"<p>ما كاين حتى أصل محفوظ بعد. استورد فيديو/صوت/صورة من «ملفات» وغادي يتحفظ هنا.</p>");
+    document.querySelectorAll("[data-sheet-asset]").forEach(b=>b.onclick=async()=>{
+      const a=list.find(x=>x.id===+b.dataset.sheetAsset);if(!a)return;
+      try{
+        if(a.type==="فيديو")setMainVideo(a.blob,false);
+        const kind=a.type==="موسيقى"?"music":a.type==="صوت"?"audio":a.type==="صورة"?"image":"effect";
+        const icon=kind==="music"?"🎵":kind==="audio"?"🔊":kind==="image"?"🖼️":"✨";
+        const r=addOwnTrack(icon,a.type,a.name.slice(0,48),5,{kind,assetId:a.id,volume:.85});
+        closeModal();
+        if(kind==="music"||kind==="audio")await playClipAudio(r.clip);
+        toast("تزاد الأصل وبقيتي في المحرر ✅");
+      }catch(e){toast("⚠️ "+e.message)}
+    });
+  }catch(e){openModal("🗄️ الأصول","<p>⚠️ "+esc(e.message)+"</p>")}
+}
+function openAnimateSheet(){
+  openModal("🪄 تحريك العناصر — داخل المحرر",
+    "<p>اختار صورة، فصلها لطبقات عبر Google Gemini، ولا حرّكها بنقاط الحركة. كلشي من هنا بلا ما تخرج من واجهة المحرر.</p>"+
+    "<div class='sheetOptions'>"+
+    "<button id='sheetAnimImg'>🖼️ اختار صورة<span class='sub'>من هاتفك للتحريك</span></button>"+
+    "<button id='sheetAnimLayers'>🪄 فصل الطبقات<span class='sub'>عبر Google Gemini بمفتاحك</span></button>"+
+    "<button id='sheetAnimKf'>◆ نقاط الحركة<span class='sub'>زوم وتحريك الصورة/العنصر</span></button>"+
+    "<button id='sheetAnimApply'>✅ طبّق الحركة<span class='sub'>الحركة المختارة في قسم التحريك</span></button></div>");
+  $("sheetAnimImg").onclick=()=>{$("animImgFile").click()};
+  $("sheetAnimLayers").onclick=()=>{closeModal();$("geminiLayersBtn").click()};
+  $("sheetAnimKf").onclick=()=>openKeyframes("image");
+  $("sheetAnimApply").onclick=()=>{closeModal();$("animApplyBtn").click()};
+}
+/* ===== Keyframes: زوم داخل/خارج + تحريك عناصر/صورة ===== */
+let kfDraft=[],kfTarget="video";
+function kfTargetEl(target){
+  if(target==="caption"){const el=$("previewCaption");
+    if(el&&!el.textContent){el.textContent="أخبار السوق";el.style.display="block"}return el}
+  if(target==="layer")return $(animLayer)||$("layerTitle");
+  if(target==="image"){
+    const img=$("layerImg");
+    if(img&&img.style.display!=="none"&&img.src)return img;
+    return $("preview");
+  }
+  return $("preview");
+}
+function kfTransform(pt){
+  return "translate("+(pt.x||0)+"px,"+(pt.y||0)+"px) scale("+((pt.zoom||100)/100)+") rotate("+(pt.rot||0)+"deg)";
+}
+function playKeyframes(target,points,sec){
+  const pts=[...(points||[])].sort((a,b)=>a.t-b.t);
+  if(pts.length<2)throw new Error("خاص جوج نقاط حركة على الأقل ◆");
+  const el=kfTargetEl(target||"video");
+  if(!el)throw new Error("العنصر المستهدف ما تلقاش");
+  const dur=Math.max(1,sec||pts[pts.length-1].t||4);
+  el.getAnimations().forEach(a=>a.cancel());
+  const frames=pts.map(pt=>({offset:Math.max(0,Math.min(1,pt.t/dur)),
+    transform:kfTransform(pt),opacity:(pt.opacity??100)/100}));
+  if(frames[0].offset>0)frames.unshift({...frames[0],offset:0});
+  if(frames[frames.length-1].offset<1)frames.push({...frames[frames.length-1],offset:1});
+  el.animate(frames,{duration:dur*1000,easing:"ease-in-out",fill:"both"});
+  const poster=$("previewPoster");
+  if(el.id==="preview"&&poster&&poster.style.display!=="none"){
+    poster.getAnimations().forEach(a=>a.cancel());
+    poster.animate(frames,{duration:dur*1000,easing:"ease-in-out",fill:"both"});
+  }
+  return true;
+}
+function kfReadPoint(){
+  return {t:Math.max(0,+$("kfTime").value||0),zoom:+$("kfZoom").value||100,
+    x:+$("kfX").value||0,y:+$("kfY").value||0,rot:+$("kfRot").value||0,
+    opacity:+$("kfOpacity").value||100};
+}
+function kfRenderPoints(){
+  const box=$("kfPoints");if(!box)return;
+  box.innerHTML=kfDraft.length?kfDraft.map((pt,i)=>
+    "<div class='kfPoint'>◆ "+pt.t+"ث · زوم "+pt.zoom+"% · X "+pt.x+" · Y "+pt.y+
+    " <button class='btn' data-kf-del='"+i+"' style='min-height:36px;padding:4px 10px'>حذف</button></div>").join("")
+    :"<p>ما كاينة حتى نقطة بعد. حرّك السلايدرات واضغط «زيد نقطة هنا».</p>";
+  document.querySelectorAll("[data-kf-del]").forEach(b=>b.onclick=()=>{
+    kfDraft.splice(+b.dataset.kfDel,1);kfRenderPoints()});
+}
+function openKeyframes(target){
+  kfTarget=target||kfTarget||"video";
+  const cur=$("preview").currentTime||0;
+  openModal("◆ نقاط الحركة Keyframes",
+    "<p>حدد الزوم والبلاصة في كل لحظة: مثلاً نقطة في 0ث بزوم 100%، ونقطة في 4ث بزوم 160% وX/Y مختلفين — العنصر غادي يتحرك بيناتهم بسلاسة.</p>"+
+    "<label>شنو غادي يتحرك؟<select id='kfTarget'>"+
+    "<option value='video'>🎞️ الفيديو (زوم داخل/خارج)</option>"+
+    "<option value='image'>🖼️ الصورة</option>"+
+    "<option value='caption'>CC الكابشن / العنوان</option>"+
+    "<option value='layer'>🪄 طبقة التحريك المختارة</option></select></label>"+
+    "<div class='kfGrid'>"+
+    "<label>الوقت بالثواني<input type='number' id='kfTime' min='0' step='0.5' value='"+cur.toFixed(1)+"'></label>"+
+    "<label>المدة الكاملة<input type='number' id='kfSec' min='1' max='60' value='4'></label></div>"+
+    "<label>الزوم <span id='kfZoomVal'>130</span>%<input type='range' id='kfZoom' min='50' max='250' value='130'></label>"+
+    "<label>التحريك يمين/يسار X <span id='kfXVal'>0</span><input type='range' id='kfX' min='-160' max='160' value='0'></label>"+
+    "<label>التحريك فوق/تحت Y <span id='kfYVal'>0</span><input type='range' id='kfY' min='-160' max='160' value='0'></label>"+
+    "<label>الدوران <span id='kfRotVal'>0</span>°<input type='range' id='kfRot' min='-45' max='45' value='0'></label>"+
+    "<label>الشفافية <span id='kfOpacityVal'>100</span>%<input type='range' id='kfOpacity' min='0' max='100' value='100'></label>"+
+    "<div class='row'><button class='btn sky' id='kfAdd' style='flex:1'>◆ زيد نقطة هنا</button>"+
+    "<button class='btn' id='kfPreview' style='flex:1'>▶️ عاين الحركة</button></div>"+
+    "<div id='kfPoints' style='margin:10px 0;display:grid;gap:6px'></div>"+
+    "<button class='big' id='kfApply'>✅ طبّق نقاط الحركة على المشروع</button>"+
+    "<button class='btn' id='kfClear' style='width:100%;margin-top:8px'>مسح كل النقاط</button>");
+  $("kfTarget").value=kfTarget;
+  $("kfTarget").onchange=e=>kfTarget=e.target.value;
+  [["kfZoom","kfZoomVal"],["kfX","kfXVal"],["kfY","kfYVal"],["kfRot","kfRotVal"],["kfOpacity","kfOpacityVal"]]
+    .forEach(([a,b])=>{$(a).oninput=()=>{$(b).textContent=$(a).value;
+      const el=kfTargetEl(kfTarget);if(el){el.style.transform=kfTransform(kfReadPoint());
+        el.style.opacity=(kfReadPoint().opacity)/100}}});
+  kfRenderPoints();
+  $("kfAdd").onclick=()=>{
+    const pt=kfReadPoint();
+    kfDraft=kfDraft.filter(x=>Math.abs(x.t-pt.t)>.01);kfDraft.push(pt);
+    kfDraft.sort((a,b)=>a.t-b.t);kfRenderPoints();
+    toast("تزادت نقطة ◆ في "+pt.t+"ث بزوم "+pt.zoom+"%");
+  };
+  $("kfPreview").onclick=()=>{
+    try{playKeyframes(kfTarget,kfDraft,+$("kfSec").value||4);toast("كتعاين الحركة ◆")}
+    catch(e){toast("⚠️ "+e.message)}};
+  $("kfClear").onclick=()=>{kfDraft=[];kfRenderPoints();
+    const el=kfTargetEl(kfTarget);if(el){el.style.transform="";el.style.opacity=""}};
+  $("kfApply").onclick=()=>{
+    const sec=Math.max(1,+$("kfSec").value||4),points=[...kfDraft],tgt=kfTarget;
+    closeModal();
+    runGeneration("نقاط الحركة ◆",["كنقرا النقاط","كنركّب الزوم والتحريك","كنزيدها للتايملاين"],async()=>{
+      if(points.length<2)throw new Error("خاص جوج نقاط حركة على الأقل قبل التطبيق ◆");
+      playKeyframes(tgt,points,sec);
+      const names={video:"الفيديو",image:"الصورة",caption:"الكابشن",layer:"الطبقة"};
+      const r=addOwnTrack("◆","نقاط الحركة",
+        "Keyframes "+names[tgt]+": "+points.length+" نقاط، زوم "+points[0].zoom+"%←"+points[points.length-1].zoom+"%",
+        sec,{kind:"keyframes",target:tgt,points});
+      toast("تطبقات نقاط الحركة وبانت في التايملاين ◆");return r;
+    });
+  };
 }
 function openShortcut(sc){
   document.querySelectorAll(".shortcut").forEach(b=>b.classList.toggle("on",b.dataset.sc===sc.id));
@@ -990,7 +1171,7 @@ const FEAT={
 "الألوان وLUT":{track:3,label:"LUT سوق ذهبي",ctl:"<label>الفلتر<select id='fSel'><option>سوق ذهبي</option><option>نهاري مشرق</option><option>طبيعي</option></select></label><label>القوة<input type='range' id='fRange' min='0' max='100' value='60'></label>"},
 "الأقنعة والتتبع":{track:3,label:"قناع وتتبع",ctl:"<label>الشكل<select id='fSel'><option>دائرة</option><option>مستطيل</option><option>تتبع وجه</option></select></label>"},
 "متعدد الكاميرات":{track:0,label:"كاميرا 2",ctl:"<label>الزاوية<select id='fSel'><option>كاميرا 1</option><option>كاميرا 2</option><option>بروكسي خفيف</option></select></label>"}};
-function openFeature(name){const f=FEAT[name]||{track:3,label:name,ctl:""};
+function openFeature(name){if(name==="نقاط الحركة Keyframes"){openKeyframes("video");return}const f=FEAT[name]||{track:3,label:name,ctl:""};
  openModal(name,"<p>"+esc(HELP[name]||"")+"</p>"+f.ctl+
  "<label>المدة بالثواني<input type='number' id='fSec' value='4' min='1' max='60'></label>"+
  "<button class='btn sky' id='fApply' style='width:100%'>✅ طبّق على المشروع</button>"+
@@ -1126,20 +1307,20 @@ function renderAssets(){
   };
 }
 
-/* ===== التصدير v0.1.9: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
+/* ===== التصدير v0.1.10: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
 const presets=[["TikTok 9:16","1080x1920"],["YT Short 9:16","1080x1920"],["YouTube 16:9","1920x1080"],["Instagram 1:1","1080x1080"],["4K HDR","2160x3840"]];
 let preset=presets[0];
 $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" on":"")+'" data-preset="'+i+'">'+p[0]+'</button>').join("");
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.9",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.10",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.9 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.10 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
@@ -1185,8 +1366,24 @@ function drawExportFrame(ctx,W,H,t,vid,segs){
   const hasVid=vid&&vid.src&&vid.readyState>=2&&vid.videoWidth;
   if(hasVid){ctx.save();try{ctx.filter="blur(28px) brightness(.75)"}catch(e){}
     drawCover(ctx,vid,-40,-40,W+80,H+80);ctx.restore();
-    /* الشخصية/الفيديو كامل في الوسط، الفوق للعنوان والتحت خاوي لمنطقة التطبيقات */
-    drawContain(ctx,vid,0,H*.13,W,H*.68);
+    /* Keyframes: زوم وتحريك الفيديو/الصورة في التصدير */
+    const kf=current&&current.tracks?current.tracks.flatMap(tr=>tr.clips)
+      .find(c=>c.kind==="keyframes"&&(c.target==="video"||c.target==="image")):null;
+    ctx.save();
+    if(kf&&kf.points&&kf.points.length>=2){
+      const pts=[...kf.points].sort((a,b)=>a.t-b.t);
+      let a=pts[0],b=pts[pts.length-1];
+      for(let i=0;i<pts.length-1;i++)if(t>=pts[i].t&&t<=pts[i+1].t){a=pts[i];b=pts[i+1];break}
+      const span=Math.max(.001,b.t-a.t),k=Math.max(0,Math.min(1,(t-a.t)/span));
+      const zoom=((a.zoom||100)+(b.zoom-a.zoom)*k)/100;
+      const dx=((a.x||0)+((b.x||0)-(a.x||0))*k)/540*W;
+      const dy=((a.y||0)+((b.y||0)-(a.y||0))*k)/540*W;
+      const rot=((a.rot||0)+((b.rot||0)-(a.rot||0))*k)*Math.PI/180;
+      ctx.translate(W/2+dx,H*.47+dy);ctx.scale(zoom,zoom);ctx.rotate(rot);
+      ctx.translate(-W/2,-H*.47);
+      ctx.globalAlpha=Math.max(0,Math.min(1,(((a.opacity??100)+(((b.opacity??100)-(a.opacity??100))*k))/100)));
+    }
+    drawContain(ctx,vid,0,H*.13,W,H*.68);ctx.restore();
   }else{
     ctx.textAlign="center";ctx.font=Math.round(W*.30)+"px system-ui";
     const bounce=Math.abs(Math.sin(t*2.2))*H*.012;
@@ -1449,7 +1646,7 @@ document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat.startsWit
 $("channelName").value=store.get("channel","أخبار السوق");
 $("saveSettingsBtn").onclick=()=>{store.set("channel",$("channelName").value.trim());toast("تحفظات الإعدادات ✅")};
 
-renderProjects();loadTimeline();openDB().then(renderAssets);
+renderProjects();loadTimeline();lastSnapshot=snapshotProject();updateHistoryButtons();openDB().then(renderAssets);
 </script>
 </body>
 </html>
