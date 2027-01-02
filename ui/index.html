@@ -289,7 +289,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.21 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.22 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -334,7 +334,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <div class="editorTop"><button class="iconBtn" id="edHome" title="الرئيسية">🏠</button><b>المحرر</b><span class="sp"></span><button class="exportPill" id="edExport">صدّر ⬆️</button></div>
     <div class="previewWrap"><video id="preview" playsinline webkit-playsinline controls preload="auto"></video><img id="previewPoster" alt="معاينة الفيديو"><div id="previewCaption"></div></div>
     <p class="small" id="previewStatus">اضغط 📁 ملفات لتحت واختار «فيديو من هاتفي» وغادي يبان هنا.</p>
-    <input type="file" id="mainVideo" accept="video/*,.mp4,.mov,.webm,.mkv" style="display:none">
+    <input type="file" id="mainVideo" accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.3gp,.m4v,.ts,.mts,.wmv,.flv,.mpg,.mpeg,.ogv" style="display:none">
     <div class="transport"><button id="undoBtn" class="histBtn" title="تراجع">↩️ تراجع</button><button id="prevBtn" title="البداية">⏮️</button><button id="playBtn" title="تشغيل">▶️</button><button id="nextBtn" title="النهاية">⏭️</button><button id="redoBtn" class="histBtn" title="إعادة">إعادة ↪️</button></div>
     <div class="tlZone" id="tlZone"><div class="tlPlayhead" id="tlPlayhead" style="right:0%"><span class="phMark" id="phMark">✂️ 0:00</span></div>
     <div class="ruler" id="ruler"></div>
@@ -367,6 +367,13 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
   <button class="btn" id="animPathClear">مسح المسار</button></div>
   <p class="small" id="animPathInfo">المسار المخصص: اضغط «ارسم» ثم اضغط نقاط في المعاينة، والعنصر غادي يتبعها.</p>
   <button class="big" id="animApplyBtn" style="margin-top:10px">✅ طبّق الحركة على المشروع</button>
+  </div>
+  <div class="card"><h2>🎬 محرك الفيديو</h2>
+  <p>محرك أصلي داخل البرنامج كيقرا معلومات أي فيديو (الكوديك، المدة، الأبعاد) وكيحوّلو لـMP4 إلا المعاينة ما قدراتش تقراه. اختار الفيديو من هنا باش يوصل للمحرك مباشرة.</p>
+  <button class="big" id="enginePickBtn" type="button">🎬 اختار فيديو بمحرك الفيديو</button>
+  <div class="row" style="margin-top:10px"><button class="btn sky" id="engineInfoBtn" style="flex:1">ℹ️ معلومات الفيديو</button><button class="btn" id="engineConvertBtn" style="flex:1">🔄 حوّل لـMP4</button></div>
+  <p class="small" id="engineInfo">ما تختار حتى فيديو بمحرك الفيديو بعد.</p>
+  <p class="small">بصراحة: في أندرويد التحويل كيتم بأدوات النظام بلا إعادة ترميز، فبعض الكوديكات النادرة يمكن ترفض — غادي نقولوها ليك بوضوح ماشي نجاح وهمي.</p>
   </div>
   <div id="groups"></div>
   <div class="card"><h2>📤 التصدير</h2>
@@ -410,7 +417,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.21 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.22 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -1063,6 +1070,102 @@ async function applyPreviewAttempt(idx,gen){
   primePreview(v,gen);
   return true;
 }
+
+/* ===== v0.1.22 محرك الفيديو الأصلي (tauri-plugin-media-toolkit) =====
+   الأوامر الموثقة: plugin:media-toolkit|select_media_file / get_media_info /
+   convert، وحدث media-toolkit://progress. في المتصفح/سطح المكتب بلا محرك
+   كنقولوها بوضوح. */
+let enginePath=null,engineBusy=false;
+function tauriCore(){return window.__TAURI__&&window.__TAURI__.core?window.__TAURI__.core:null}
+function engineAvailable(){const c=tauriCore();return !!(c&&c.invoke)}
+async function engineInvoke(cmd,args){
+  const c=tauriCore();
+  if(!c||!c.invoke)throw new Error("محرك الفيديو خدام غير داخل تطبيق الهاتف، ماشي في المتصفح");
+  return c.invoke("plugin:media-toolkit|"+cmd,args||{});
+}
+function engineErr(e){
+  if(e&&typeof e==="object")return (e.code?e.code+": ":"")+(e.message||JSON.stringify(e));
+  return String(e&&e.message||e);
+}
+function fmtEngineInfo(info){
+  if(!info)return "ما كايناش معلومات";
+  const dur=info.durationMs!=null?info.durationMs:info.duration_ms;
+  const vc=info.videoCodec||info.video_codec||"؟",ac=info.audioCodec||info.audio_codec||"بلا صوت";
+  const dim=(info.width&&info.height)?info.width+"×"+info.height:"؟";
+  return "الصيغة: "+(info.format||"؟")+" • كوديك الفيديو: "+vc+" • الصوت: "+ac+
+    " • المدة: "+(dur!=null?(dur/1000).toFixed(1)+" ثانية":"؟")+" • الأبعاد: "+dim+
+    " • الحجم: "+fmtSize(info.fileSize!=null?info.fileSize:info.file_size);
+}
+async function engineGetInfo(path){
+  const info=await engineInvoke("get_media_info",{path});
+  const el=$("engineInfo");if(el)el.textContent="ℹ️ "+fmtEngineInfo(info);
+  return info;
+}
+async function enginePick(){
+  if(engineBusy)return;
+  if(!engineAvailable()){toast("محرك الفيديو خدام غير داخل تطبيق الهاتف 🎬");return}
+  engineBusy=true;
+  try{
+    toast("اختار الفيديو… 🎬");
+    const sel=await engineInvoke("select_media_file");
+    const path=sel&&(sel.filePath||sel.file_path);
+    if(!sel||!sel.success||!path){toast("ما تختار حتى فيديو");return}
+    enginePath=path;
+    const info=await engineGetInfo(path).catch(e=>{toast("ما قدرناش نقراو المعلومات: "+engineErr(e));return null});
+    await engineConvert(path,info);
+  }catch(e){toast("محرك الفيديو: "+engineErr(e))}
+  finally{engineBusy=false}
+}
+async function engineConvert(path,knownInfo){
+  path=path||enginePath;
+  if(!path){toast("اختار فيديو بمحرك الفيديو أولاً 🎬");return false}
+  if(!engineAvailable()){toast("محرك الفيديو خدام غير داخل تطبيق الهاتف 🎬");return false}
+  const status=$("previewStatus");
+  let unlisten=null;
+  try{
+    const c=tauriCore();
+    if(window.__TAURI__&&window.__TAURI__.event&&window.__TAURI__.event.listen){
+      unlisten=await window.__TAURI__.event.listen("media-toolkit://progress",ev=>{
+        const p=ev&&ev.payload?ev.payload:{};
+        if(p.progress!=null)status.textContent="🎬 محرك الفيديو كيحوّل لـMP4… "+Math.round(p.progress)+"%";
+      });
+    }
+    status.textContent="🎬 محرك الفيديو كيحوّل لـMP4… 0%";
+    const out="reels-factory-converted-"+Date.now();
+    const res=await engineInvoke("convert",{config:{
+      inputPath:path,outputPath:out,format:"mp4",videoQuality:"high",audioQuality:"high"}});
+    const outPath=res&&(res.outputPath||res.output_path);
+    const durMs=res&&(res.durationMs!=null?res.durationMs:res.duration_ms);
+    if(!res||!res.success||!outPath||!(durMs>0))
+      throw new Error("التحويل ما عطاش فيديو صالح"+(res&&res.warning?": "+res.warning:""));
+    /* تحقق مستقل من النتيجة قبل إعلان النجاح */
+    const info=await engineGetInfo(outPath).catch(()=>null);
+    const infoDur=info&&(info.durationMs!=null?info.durationMs:info.duration_ms);
+    if(info&&!(infoDur>0))throw new Error("الفيديو المحوّل مدتو صفر، ما غاديش نستعملوه");
+    enginePath=outPath;
+    const url=c.convertFileSrc?c.convertFileSrc(outPath):outPath;
+    previewReady=false;previewAttemptList=[];previewAttemptIdx=0;
+    const gen=++previewGen;const v=$("preview");
+    mainVideoURL=url;v.src=url;v.load();primePreview(v,gen);
+    status.textContent="✅ محرك الفيديو حوّل الفيديو لـMP4 ("+(durMs/1000).toFixed(1)+" ثانية) — كنجهز المعاينة…";
+    toast("تحوّل الفيديو لـMP4 بمحرك الفيديو ✅");
+    if(res.warning)toast("تنبيه المحرك: "+res.warning);
+    return true;
+  }catch(e){
+    status.textContent="⚠️ محرك الفيديو ما قدرش يحوّل هاد الملف: "+engineErr(e)+
+      " — يمكن الكوديك ما مدعومش في هاد الهاتف، جرّب MP4 بـH.264.";
+    toast("ما نجحش تحويل محرك الفيديو ⚠️");
+    return false;
+  }finally{if(unlisten)try{unlisten()}catch(e){}}
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  const p=$("enginePickBtn"),i=$("engineInfoBtn"),cv=$("engineConvertBtn");
+  if(p)p.onclick=enginePick;
+  if(i)i.onclick=async()=>{if(!enginePath)return toast("اختار فيديو بمحرك الفيديو أولاً 🎬");
+    try{await engineGetInfo(enginePath)}catch(e){toast("ما قدرناش نقراو المعلومات: "+engineErr(e))}};
+  if(cv)cv.onclick=()=>engineConvert();
+});
+
 function previewFailFinal(){
   const v=$("preview"),status=$("previewStatus"),info=mainVideoInfo||{};
   const cont=info.sniffed?info.sniffed.container:"حاوية ما تعرفاتش";
@@ -1073,6 +1176,12 @@ function previewFailFinal(){
     " بدائل. الملف: "+(info.name||"؟")+" • "+fmtSize(info.size)+" • النوع المعلن: "+
     (info.type||"خاوي")+" • "+cont+"."+codecHint;
   toast("ما تقراش الفيديو في المعاينة ⚠️");
+  /* v0.1.22: محاولة تلقائية بمحرك الفيديو الأصلي */
+  if(engineAvailable()&&!engineBusy){
+    if(enginePath){status.textContent+=" 🎬 كنحاولو بمحرك الفيديو…";engineConvert(enginePath)}
+    else{status.textContent+=" 🎬 غادي يفتح محرك الفيديو: عاود اختار نفس الفيديو باش يحوّلو لـMP4.";
+      setTimeout(()=>enginePick(),600)}
+  }
 }
 function retryPreview(why){
   const v=$("preview");
@@ -2187,13 +2296,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.21",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.22",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.21 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.22 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
