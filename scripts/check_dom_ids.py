@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static sanity checks for Reels Factory Pro's single-file UI (ui/index.html).
+"""Static sanity checks for Reels Factory Pro's split UI (ui/index.html + ui/js/*.js, v0.1.29).
 
 Usage: python3 -I scripts/check_dom_ids.py <path-to-index.html>
 
@@ -20,7 +20,14 @@ script_m = list(re.finditer(r"<script>(.*?)</script>", src, re.S))
 html = src
 for m in script_m:
     html = html.replace(m.group(0), "")
-js = "\n".join(m.group(1) for m in script_m)
+js_parts = [m.group(1) for m in script_m]
+# v0.1.29: external modules ui/js/*.js referenced by <script src="js/...">
+import os
+for src_rel in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', src):
+    f = os.path.join(os.path.dirname(os.path.abspath(path)), src_rel)
+    if os.path.exists(f):
+        js_parts.append(open(f, encoding="utf-8").read())
+js = "\n".join(js_parts)
 
 static_ids = set(re.findall(r"""\bid=["']([^"'<>{}$]+)["']""", html))
 # ids created dynamically from JS template strings (may contain ${...})
@@ -29,7 +36,7 @@ dyn_ids = set(re.findall(r"""\bid=\\?["']([^"'<>{}$\\]+)""", js))
 refs = defaultdict(list)  # id -> [(line, kind)]
 pat = re.compile(r"""(?:\$\(|getElementById\(|querySelector\(\s*['"]#|querySelectorAll\(\s*['"]#)([^"'()#]+)""")
 for m in pat.finditer(js):
-    line = js.count("\n", 0, m.start()) + 1 + (script_m[0].start(1) and src[: script_m[0].start(1)].count("\n") + 1)
+    line = js.count("\n", 0, m.start()) + 1
     kind = "onclick-binding" if re.match(r"\s*\)\s*\.\s*on\w+\s*=", js[m.end(): m.end() + 14]) else "ref"
     refs[m.group(1)].append((line, kind))
 

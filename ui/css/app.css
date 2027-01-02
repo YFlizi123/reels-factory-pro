@@ -1,0 +1,413 @@
+/* Reels Factory Pro — أنماط الواجهة (مفصولة من index.html في v0.1.29) */
+:root{--bg:#fff8ec;--bg2:#e8f4fb;--card:#ffffff;--ink:#173042;--mut:#5b7183;--sky:#0e7490;--sky2:#38bdf8;--gold:#f5c542;--gold2:#d99a06;--line:#e3d9c8;--ok:#15803d;--bad:#b91c1c;--track1:#bae6fd;--track2:#fde68a;--track3:#fbcfe8;--track4:#ddd6fe;--track5:#bbf7d0}
+@media (prefers-color-scheme:dark){html[data-theme="auto"]{--bg:#101820;--bg2:#16222e;--card:#1b2a38;--ink:#eef6fb;--mut:#9db4c4;--line:#2c4256;--track1:#155e75;--track2:#92400e;--track3:#831843;--track4:#4c1d95;--track5:#14532d}}
+html[data-theme="dark"]{--bg:#101820;--bg2:#16222e;--card:#1b2a38;--ink:#eef6fb;--mut:#9db4c4;--line:#2c4256;--track1:#155e75;--track2:#92400e;--track3:#831843;--track4:#4c1d95;--track5:#14532d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);padding-bottom:86px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 16px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;flex:1}
+.badge{background:var(--gold);color:#3a2a00;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+main{padding:16px;max-width:640px;margin:auto}
+.screen{display:none}.screen.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+h2{font-size:17px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
+p{color:var(--mut);line-height:1.7;margin:6px 0}
+.big{width:100%;min-height:64px;border:0;border-radius:18px;background:linear-gradient(135deg,var(--gold),#ffd970);color:#3a2a00;font-size:20px;font-weight:800;cursor:pointer}
+.btn{min-height:52px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 16px;font-size:16px;font-weight:700;cursor:pointer}
+.btn.sky{background:var(--sky);color:#fff;border-color:var(--sky)}
+.btn:active,.big:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;cursor:pointer;font-weight:700}
+.tile .ic{font-size:30px;display:block;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700;color:var(--ink)}
+.chip.on{background:var(--sky);color:#fff}
+.ctype{position:relative}.ctype.sel{border-color:var(--gold2);background:var(--bg2);outline:2px solid var(--gold)}
+.ctype .sub{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:4px;line-height:1.5}
+input,textarea,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;margin:6px 0}
+label{font-weight:700;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;color:var(--mut);font-size:12px;font-weight:700;padding:8px 2px;border-radius:12px;cursor:pointer}
+nav button .ic{display:block;font-size:22px}
+nav button.on{color:var(--sky);background:var(--bg2)}
+details.group{border:1px solid var(--line);border-radius:16px;background:var(--card);margin:0 0 10px;overflow:hidden}
+details.group summary{padding:16px;font-size:17px;font-weight:800;cursor:pointer;list-style:none}
+details.group .in{padding:0 16px 16px}
+.item{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item .grow{flex:1}.small{font-size:13px;color:var(--mut)}
+video#preview{width:100%;aspect-ratio:9/16;max-height:52vh;object-fit:contain;background:#000;border-radius:16px}
+.tl{overflow-x:auto;padding:8px 0}
+.track{display:flex;gap:6px;align-items:center;margin:6px 0;min-width:520px}
+.track .lab{width:74px;font-size:12px;font-weight:800;flex:none}
+.clip{border-radius:10px;padding:10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip.sel{outline:3px solid var(--gold2)}
+.t1{background:var(--track1)}.t2{background:var(--track2)}.t3{background:var(--track3)}.t4{background:var(--track4)}.t5{background:var(--track5)}
+input[type=range]{padding:0}
+.genOverlay{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.genCard{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.genPct{font-size:54px;font-weight:900;text-align:center;color:var(--sky)}.genBar{height:16px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0}.genFill{height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--gold));border-radius:99px;transition:width .25s}.genStage{text-align:center;font-weight:800;font-size:18px}.genMeta{text-align:center;opacity:.75;margin:8px 0 14px}.toast{position:fixed;bottom:96px;right:16px;left:16px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;text-align:center;font-weight:700;display:none;z-index:9999}
+.warn{background:#fef3c7;color:#92400e;border-radius:12px;padding:12px;line-height:1.7}
+html[data-theme="dark"] .warn{background:#451a03;color:#fcd34d}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] .warn{background:#451a03;color:#fcd34d}}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg2);border-radius:12px;padding:12px;font-size:12px;max-height:260px;overflow:auto}
+
+body{background:radial-gradient(900px 500px at 85% -10%,#bae6fd66,transparent),radial-gradient(700px 420px at 0 0,#fde68a55,transparent),linear-gradient(180deg,var(--bg),var(--bg2))}
+.card{border-radius:22px;box-shadow:0 10px 30px rgba(23,48,66,.08);animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.big{box-shadow:0 12px 26px rgba(245,197,66,.45);letter-spacing:.2px}
+.tile{transition:.18s;box-shadow:0 6px 18px rgba(23,48,66,.06)} .tile:hover,.tile.sel{border-color:var(--sky2);transform:translateY(-2px);background:var(--bg2)}
+.btn{transition:.15s}.btn:hover{border-color:var(--sky2)}
+h2{display:flex;align-items:center;gap:8px}
+.help{margin-inline-start:auto;width:34px;height:34px;min-height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--sky);font-weight:900;cursor:pointer;flex:none;padding:0}
+.item .help{margin-inline-start:0}
+.modal{position:fixed;inset:0;background:rgba(10,25,38,.55);backdrop-filter:blur(4px);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:min(640px,100%);max-height:86vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px;animation:rise .25s ease}
+.sheet h2{margin-top:0}.sheet .close{float:left}
+video#preview{box-shadow:0 16px 40px rgba(0,0,0,.25);border:3px solid var(--card)}
+.clip{box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+nav{box-shadow:0 -8px 24px rgba(23,48,66,.08)}
+details.group{box-shadow:0 8px 22px rgba(23,48,66,.06)}
+summary .help{float:left}
+
+.animStage{position:relative;aspect-ratio:9/16;max-height:46vh;margin:auto;width:min(100%,300px);background:linear-gradient(180deg,#bae6fd,#fef3c7);border-radius:18px;overflow:hidden;border:3px solid var(--card);box-shadow:0 14px 34px rgba(0,0,0,.18);touch-action:manipulation}
+.animLayer{position:absolute;cursor:pointer;font-weight:900;text-align:center;transition:outline .15s}
+.animLayer.sel{outline:3px dashed var(--gold2);outline-offset:3px}
+#layerBg{inset:0;background:linear-gradient(180deg,#7dd3fc,#fde68a);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18%;font-size:44px}
+#layerTitle{top:8%;left:8%;right:8%;background:rgba(10,30,50,.82);color:#fff;border-radius:14px;padding:12px;font-size:22px}
+#layerChar{bottom:16%;left:32%;font-size:76px}
+#layerBadge{top:26%;right:8%;background:var(--gold);color:#3a2a00;border-radius:999px;padding:8px 14px}
+#layerImg{top:38%;left:10%;width:38%;border-radius:14px;display:none}
+.gemLayer{inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
+.pathDot{position:absolute;width:14px;height:14px;border-radius:50%;background:#e11d48;border:2px solid #fff;transform:translate(-50%,-50%);z-index:5}
+@keyframes anFade{from{opacity:0}to{opacity:1}}
+@keyframes anSlide{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes anZoom{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes anSpin{from{transform:rotate(-180deg) scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes anPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
+.previewWrap{position:relative}
+#previewPoster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;border-radius:16px;display:none;pointer-events:none}
+#previewStatus{margin-top:8px}
+.shortcutRow{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
+.shortcutRow::-webkit-scrollbar{display:none}
+.shortcut{flex:0 0 76px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:18px;padding:10px 4px;font-weight:800;font-size:13px;cursor:pointer}
+.shortcut .ic{display:block;font-size:27px;margin-bottom:4px}
+.shortcut.on{background:var(--sky);color:#fff}
+.sheetOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.sheetOptions button{min-height:76px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);color:var(--ink);font-weight:800;font-size:15px;padding:12px;cursor:pointer;text-align:right}
+.sheetOptions button .sub{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:4px;line-height:1.5}
+#layerImg{inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;z-index:1}
+#layerTitle,#layerBadge,#layerChar{z-index:2}
+.animStage.hasImg #layerBg{opacity:0}
+.animStage.hasImg #layerChar{opacity:.92}
+
+.editorShell{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 10px 0;margin:0 0 14px;box-shadow:0 10px 30px rgba(23,48,66,.08);overflow:hidden}
+.editorTop{display:flex;align-items:center;gap:8px;padding:2px 2px 10px}
+.editorTop .sp{flex:1}.iconBtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);font-size:20px;cursor:pointer;color:var(--ink)}
+.exportPill{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 20px;font-weight:900;font-size:16px;cursor:pointer}
+.editorShell video#preview{max-height:48vh;border-radius:14px}
+.transport{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0 2px}
+.transport button{border:0;background:none;font-size:26px;cursor:pointer;color:var(--ink);min-width:52px;min-height:52px}
+.transport #playBtn{font-size:34px;background:var(--gold);border-radius:50%;width:62px;height:62px}
+.ruler{position:relative;height:26px;border-bottom:1px solid var(--line);color:var(--mut);font-size:12px;margin:0 4px}
+.ruler span{position:absolute;transform:translateX(50%)}
+.ruler i{position:absolute;bottom:0;width:1px;height:8px;background:var(--mut)}
+.stripWrap{position:relative;background:var(--bg2);border-radius:14px;padding:10px;margin:8px 0}
+.strip{display:flex;gap:6px;overflow-x:auto;align-items:stretch;min-height:74px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.thumb{flex:0 0 92px;border-radius:10px;background:linear-gradient(135deg,var(--sky2),var(--gold));background-size:cover;background-position:center;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:flex-end;padding:6px;cursor:pointer;min-height:74px;text-shadow:0 1px 4px #0009}
+.thumb.sel{outline:3px solid var(--gold2)}
+.addBlue{flex:0 0 62px;border:0;border-radius:16px;background:#2563eb;color:#fff;font-size:34px;font-weight:900;cursor:pointer}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none;z-index:3}
+.shortcutBar{position:sticky;bottom:76px;z-index:4;background:var(--card);border-top:1px solid var(--line);margin:8px -10px 0;padding:6px 4px}
+.shortcutBar .shortcutRow{padding:4px 2px}
+.shortcutBar .shortcut{flex:0 0 70px;border:0;background:none;border-radius:14px}
+.shortcutBar .shortcut.on{background:var(--bg2);color:var(--sky)}
+.clipTools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 2px}
+.clipTools .btn{min-height:44px;font-size:14px;padding:8px 12px}
+.transport .histBtn{font-size:24px;background:var(--bg2);border-radius:50%;width:52px;height:52px}
+.transport .histBtn:disabled{opacity:.32}
+.sheet{position:relative}
+.sheet:before{content:"";display:block;width:54px;height:6px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+.kfGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kfPoint{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:700}
+#preview,#previewPoster{transform-origin:center center}
+.track.applied{background:linear-gradient(90deg,#dcfce7,transparent);border:2px solid var(--ok);border-radius:14px;padding:6px}
+.clip.new{animation:newClip 1.2s ease 3;outline:3px solid var(--ok)}
+@keyframes newClip{50%{transform:scale(1.06);filter:brightness(1.25)}}
+.clip .playMark{background:#fff;border-radius:50%;padding:1px 6px;margin-inline-end:4px}
+#previewCaption{position:absolute;left:6%;right:6%;bottom:14%;background:rgba(10,30,50,.86);color:#fff;border-radius:14px;padding:10px;font-weight:900;text-align:center;display:none;z-index:4;line-height:1.5}
+.tl{max-height:46vh;overflow:auto}
+
+/* v0.1.13 إصلاحات تجربة هاتف حقيقي */
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+nav button{min-height:58px;font-size:13px}
+.editorShell video#preview{width:auto;max-width:100%;height:34vh;max-height:34vh;margin:0 auto;display:block;aspect-ratio:auto}
+.previewWrap{background:#0b1c2a;border-radius:16px;overflow:hidden}
+#previewPoster{height:34vh;object-fit:contain}
+.transport{padding:2px 0;gap:10px}.transport button{min-width:52px;min-height:52px}
+.transport .histBtn{width:auto;height:52px;border-radius:14px;font-size:15px;font-weight:900;padding:0 10px;background:var(--bg2);color:var(--mut)}
+.transport .histBtn:not(:disabled){background:var(--gold);color:#3a2a00;opacity:1}
+.strip{min-height:56px}.thumb{min-height:56px}.addBlue{min-height:56px}
+.ruler{height:38px;touch-action:none;cursor:pointer}
+.ruler .ph{position:absolute;top:0;bottom:0;width:3px;background:#e11d48;z-index:2;pointer-events:none}
+.clipTools .btn{flex:1;min-height:54px;font-size:16px}
+.track .btn{min-width:50px;min-height:50px}
+.clip{touch-action:none;user-select:none;-webkit-user-select:none;min-height:48px;display:flex;align-items:center}
+.trackEmpty{flex:1;color:var(--mut);font-size:13px;font-weight:700;padding:12px;border:1px dashed var(--line);border-radius:10px}
+.tl{max-height:32vh}
+.shortcutBar{bottom:calc(70px + env(safe-area-inset-bottom));padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+.shortcutRow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible;padding:4px 2px}
+.shortcut{flex:none;min-height:66px;font-size:13px;padding:8px 2px}
+.shortcut .ic{font-size:23px;margin-bottom:2px}
+.shortcutBar .shortcut{min-height:62px}
+.modal{height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.sheet{max-height:calc(94dvh - env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;padding:14px 18px calc(14px + env(safe-area-inset-bottom))}
+.sheet .close{min-height:50px;min-width:96px;font-size:17px;align-self:flex-end;float:none}
+#modalBody{overflow-y:auto;flex:1;min-height:0;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+#modalBody>button.btn.sky,#modalBody>button.big{position:sticky;bottom:0;z-index:2;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.sheetOptions button{min-height:84px}
+
+/* v0.1.13 تجربة إنستغرام/فيسبوك + إصلاحات إعادة التجربة */
+:root{--vvh:100dvh}
+nav{padding:8px 4px calc(16px + env(safe-area-inset-bottom))}
+nav button{min-height:66px;font-size:14px;line-height:1.35;padding:10px 2px 6px}
+nav button .ic{font-size:24px;margin-bottom:2px}
+body{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+.shortcutBar{bottom:calc(96px + env(safe-area-inset-bottom))}
+.editorShell video#preview{height:30vh;max-height:30vh}
+#previewPoster{height:30vh}
+.tl{max-height:27vh}
+.modal{height:var(--vvh)}
+.sheet{max-height:calc(var(--vvh) - 8px)}
+body.kb-open .modal{align-items:flex-end}
+body.kb-open .sheet{max-height:calc(var(--vvh) - 4px);border-radius:20px 20px 0 0}
+#modalBody{scroll-padding-bottom:96px}
+#modalBody>button.btn.sky,#modalBody>button.big{min-height:60px}
+.track .lab{width:96px;display:flex;flex-direction:column;gap:4px}
+.trackToggles{display:flex;gap:4px}
+.trackToggles button{min-width:42px;min-height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;cursor:pointer;padding:2px}
+.track.isHidden{opacity:.45}.track.isMuted .lab{color:var(--bad)}
+.clip{position:relative;padding-inline:18px}
+.clip .trimHandle{position:absolute;top:0;bottom:0;width:20px;background:var(--gold);color:#3a2a00;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;cursor:ew-resize;touch-action:none;z-index:2}
+.clip .trimHandle.hStart{inset-inline-start:0;border-radius:10px 0 0 10px}
+.clip .trimHandle.hEnd{inset-inline-end:0;border-radius:0 10px 10px 0}
+.clip .durLab{background:#0008;color:#fff;border-radius:99px;padding:1px 7px;margin-inline-start:6px;font-size:11px}
+.contextBar{display:none;gap:6px;overflow-x:auto;padding:6px 2px;scrollbar-width:none}
+.contextBar.on{display:flex}.contextBar::-webkit-scrollbar{display:none}
+.contextBar button{flex:0 0 auto;min-height:58px;min-width:72px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer;padding:6px 8px}
+.contextBar button .ic{display:block;font-size:21px}
+.contextBar button.danger{background:#fee2e2;color:#991b1b}
+details.advanced{border:1px solid var(--line);border-radius:18px;background:var(--card);margin:0 0 14px;overflow:hidden}
+details.advanced>summary{padding:18px;font-size:17px;font-weight:900;cursor:pointer;list-style:none}
+details.advanced .advIn{padding:0 10px 10px}
+/* v0.1.17: مقابض/جرّ حتى في شريط الصور المصغرة (المقطع الرئيسي) */
+.thumb{position:relative;padding-inline:24px}
+.trimHandle{position:absolute;top:0;bottom:0;width:22px;background:var(--gold);color:#3a2a00;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;cursor:ew-resize;touch-action:none;z-index:3}
+.trimHandle.hStart{inset-inline-start:0;border-radius:10px 0 0 10px}
+.trimHandle.hEnd{inset-inline-end:0;border-radius:0 10px 10px 0}
+.thumb .durLab{background:#0008;color:#fff;border-radius:99px;padding:1px 7px;margin-inline-start:6px;font-size:11px}
+.thumb{touch-action:none;user-select:none;-webkit-user-select:none}
+/* v0.1.17: جرّ/قص موثوق في WebView + إبراز المقطع الجديد */
+.clip,.thumb,.trimHandle,.strip,.tl,.track{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.clip,.thumb{position:relative;will-change:transform}
+.clip.dragging,.thumb.dragging{transform:scale(1.04);box-shadow:0 14px 30px rgba(0,0,0,.35);opacity:.94;z-index:20!important;outline:3px solid var(--gold2)}
+.clip.trimming,.thumb.trimming{outline:3px solid var(--gold2);z-index:20}
+.track.revealFlash{animation:revealFlash 1s ease 3;border:3px solid var(--ok)!important;border-radius:14px}
+@keyframes revealFlash{50%{background:#bbf7d0;transform:scale(1.01)}}
+.genOverlay{z-index:999!important}
+/* v0.1.17: جرّ واضح برقم ترتيب + بلاصة إفلات + بروز الموسيقى */
+.orderLab{background:#173042;color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;min-width:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;margin-inline-end:6px;box-shadow:0 2px 6px #0006}
+.thumb .orderLab{position:absolute;top:4px;inset-inline-start:4px}
+.clip.dragging,.thumb.dragging{transform:scale(1.08);opacity:.88;box-shadow:0 18px 36px rgba(0,0,0,.45);outline:4px solid var(--gold2)}
+.dropGap{flex:0 0 96px;min-height:48px;border:3px dashed var(--gold2);border-radius:12px;background:#fef3c7;color:#92400e;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
+.tl.revealExpand{max-height:52vh}
+.track[data-revealed="1"]{outline:3px solid var(--ok);border-radius:14px}
+.clip.musicClip{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+.clip .durLab{white-space:nowrap}
+/* v0.1.18: لوحة فوق الكلافيي في كل الأجهزة (Pixel/Android13 + Samsung) */
+:root{--vv-top:0px}
+.modal{top:var(--vv-top);bottom:auto;height:var(--vvh);padding:0}
+.sheet{max-height:calc(var(--vvh) - env(safe-area-inset-bottom) - 10px);margin-bottom:env(safe-area-inset-bottom);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+body.kb-open .modal{align-items:flex-start;padding-top:6px}
+body.kb-open .sheet{max-height:calc(var(--vvh) - 12px);margin-bottom:6px;border-radius:20px}
+#modalBody{scroll-padding-top:12px;scroll-padding-bottom:92px}
+#modalBody>button.btn.sky,#modalBody>button.big{bottom:8px}
+/* v0.1.19: لوحات الكتابة مثبتة في الأعلى من الأول — الكلافيي لتحت ما يقدرش يغطيها،
+   بلا اعتماد على visualViewport/تقدير. اللوحات بلا كتابة كتبقى لتحت. */
+.modal.topSheet{top:0;bottom:0;height:100vh;height:100dvh;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px}
+.modal.topSheet .sheet{width:min(640px,100%);max-height:52vh;max-height:52dvh;margin:0;border-radius:20px;padding:10px 14px 12px;animation:none}
+.modal.topSheet .sheet:before{display:none}
+.modal.topSheet .sheet h2{font-size:19px;margin:2px 0 6px}
+.modal.topSheet .sheet .close{min-height:44px;min-width:88px;font-size:16px}
+.modal.topSheet #modalBody{scroll-padding-top:8px;scroll-padding-bottom:76px}
+.modal.topSheet #modalBody p{margin:4px 0}
+.modal.topSheet #modalBody label{margin:6px 0}
+.modal.topSheet #modalBody textarea{max-height:96px}
+.modal.topSheet #modalBody>button.btn.sky,.modal.topSheet #modalBody>button.big{position:sticky;bottom:0;min-height:56px;z-index:3}
+body.kb-open .modal.topSheet{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 8px)}
+body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;border-radius:20px}
+
+/* v0.1.20: مناطق واضحة بلا تداخل + مؤشر تقسيم باين + مسارات مرتبة
+   (شكاية صاحب المشروع من صورة هاتفو: أيقونات ضيقة/ما مرتباش، مؤشر
+   التقطيع ما كيبانش فين غادي يقطع، مسارات خاوية مكدسة) */
+.editorShell{padding:12px 12px 0}
+.previewWrap{margin-bottom:8px}
+.transport{margin:4px 0 8px;padding:6px 0;background:var(--bg2);border-radius:16px}
+.tlZone{position:relative;margin-top:10px}
+.ruler{height:46px;margin:0 2px 6px;background:var(--bg2);border-radius:12px;border-bottom:0}
+.ruler span{top:4px;font-weight:800}
+.stripWrap{margin:0 0 10px;padding:12px;border:1px solid var(--line)}
+.strip{min-height:72px;gap:8px}
+.thumb{min-height:72px;align-items:flex-end}
+.thumbName{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-end:52px}
+.thumb .durLab{position:absolute;bottom:5px;inset-inline-end:26px;margin:0}
+.clipTools{margin:0 0 10px;gap:8px;padding:0}
+#timelineDetails{margin:0 0 4px;border:1px solid var(--line);border-radius:16px;padding:4px 8px 8px;background:var(--bg2)}
+#timelineDetails>summary{padding:10px 4px;font-size:15px}
+.tl{max-height:34vh;padding:2px}
+.track{min-height:60px;margin:8px 0;gap:8px;align-items:stretch}
+.track .lab{width:104px;justify-content:center;font-size:13px}
+.clip{min-height:56px}
+.clipName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.shortcutBar{margin-top:12px;padding-top:8px;border-top:2px solid var(--line)}
+/* شريط أدوات المقطع: شبكة كتلف، كل الأسماء باينة بلا قص أفقي */
+.contextBar.on{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow:visible;padding:4px 2px 8px}
+.contextBar button{min-width:0;min-height:64px;font-size:13px;line-height:1.3;padding:7px 2px;white-space:normal;overflow:visible}
+.contextBar button .ic{font-size:20px;margin-bottom:2px}
+.contextBar button[data-ctx="split"]{background:var(--gold);color:#3a2a00;border-color:var(--gold2)}
+/* مؤشر المؤشر/التقسيم: خط عمودي أحمر عبر المسطرة والشريط والمسارات */
+.tlPlayhead{position:absolute;top:0;bottom:0;width:3px;margin-inline-start:-1px;background:#e11d48;box-shadow:0 0 0 1px #fff8,0 0 10px #e11d4888;pointer-events:none;z-index:30}
+.tlPlayhead .phMark{position:absolute;top:-4px;right:50%;transform:translateX(50%);background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005}
+.splitLine{position:absolute;top:0;bottom:0;width:3px;background:#e11d48;box-shadow:0 0 0 1px #fff9;pointer-events:none;z-index:4}
+.splitLine:before{content:"✂️";position:absolute;top:1px;right:50%;transform:translateX(50%);font-size:14px;background:#fff;border-radius:50%;padding:0 2px;line-height:1.3}
+/* v0.1.23: الأدوات الاحترافية باينة دائماً في المحرر بلا ضغط على شريط عادي
+   أولاً — ملي ما كاين حتى مقطع مختار كتبقى باينة ولكن معطلة بوضوح */
+.proToolsHead{display:flex;align-items:center;gap:8px;padding:6px 2px 2px}
+.proToolsHead b{font-size:16px}
+.proToolsHead .hint{font-size:13px;color:var(--muted,#64748b);font-weight:700}
+.contextBar{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow:visible;padding:4px 2px 8px}
+.contextBar button:disabled{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.contextBar button[data-ctx="split"]:disabled{background:var(--bg2);color:var(--ink);border-color:var(--line)}
+
+/* ===== v0.1.25: واجهة محرر بحال Instagram Edits — ثلاث مناطق فقط =====
+   معاينة كبيرة الفوق، تايملاين مضغوط الوسط، صف أدوات واحد لتحت كيتمرر.
+   لا شبكات أزرار، لا أشرطة مكررة. العرض فقط: كل وظائف v0.1.24 باقية. */
+:root{--bg:#f7f5f0;--bg2:#eef4f7;--card:#ffffff;--ink:#17242e;--mut:#64748b;--line:#e7e2d8}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg)}
+header{padding:10px 14px}header h1{font-size:18px}
+main{padding:10px 10px 16px;max-width:680px}
+nav{padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{min-height:52px;font-size:12px;padding:6px 2px 4px}
+nav button .ic{font-size:21px;margin-bottom:1px}
+/* الرئيسية نظيفة */
+#scr-home .card{border-radius:20px;padding:18px 16px}
+#scr-home .big{min-height:72px;font-size:22px;border-radius:20px}
+details.homeMore{border:1px solid var(--line);border-radius:20px;background:var(--card);margin:0 0 14px;overflow:hidden}
+details.homeMore>summary{padding:18px 16px;font-size:17px;font-weight:900;cursor:pointer;list-style:none}
+details.homeMore .card{border:0;box-shadow:none;margin:0;border-radius:0;border-top:1px solid var(--line)}
+/* المحرر: بلا بطاقة فوق بطاقة */
+.editorShell{border:0;box-shadow:none;background:transparent;padding:0;margin:0;overflow:visible}
+.editorTop{padding:2px 2px 8px}
+.editorTop b{font-size:18px}
+.iconBtn{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.exportPill{min-height:48px;padding:10px 22px;background:#17242e;color:#fff}
+.previewWrap{border-radius:20px;background:#0b141b;margin:0}
+.editorShell video#preview{height:44vh;max-height:44vh;width:100%;border:0;border-radius:20px}
+#previewPoster{height:44vh;border-radius:20px}
+#previewStatus{margin:6px 4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* نقل مضغوط: تراجع/تشغيل/إعادة فقط في الوسط */
+.transport{background:transparent;margin:2px 0 0;padding:4px 0;gap:14px}
+.transport .histBtn{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:14px;padding:0}
+.transport #playBtn{width:60px;height:60px;font-size:30px;box-shadow:0 8px 20px rgba(245,197,66,.45)}
+.transport button{min-width:48px;min-height:48px}
+/* التايملاين الوسط مضغوط */
+.tlZone{margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 10px 8px}
+.ruler{height:32px;background:transparent;margin:0 2px 4px}
+.stripWrap{background:transparent;border:0;padding:4px 0;margin:0}
+.strip{min-height:58px;gap:6px}
+.thumb{min-height:58px;flex-basis:76px;border-radius:12px}
+.addBlue{flex-basis:52px;min-height:58px;border-radius:14px}
+.clipTools{display:none!important}
+#timelineDetails{border:0;background:transparent;margin:2px 0 0;padding:0}
+#timelineDetails>summary{padding:8px 4px;font-size:14px;color:var(--mut)}
+.tl{max-height:24vh}
+.track{min-height:46px;margin:5px 0;gap:6px}
+.track .lab{width:70px;font-size:12px}
+.clip{min-height:44px;border-radius:12px}
+.tlPlayhead{top:6px;bottom:6px}
+/* صف أدوات واحد لتحت، كيتمرر أفقياً — بحال Edits */
+.shortcutBar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));z-index:7;background:var(--card);border:1px solid var(--line);border-radius:20px;margin:10px 0 0;padding:8px 6px;box-shadow:0 10px 28px rgba(23,36,46,.10)}
+.proToolsHead{display:none!important}
+.shortcutRow{display:flex;grid-template-columns:none;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.shortcutRow::-webkit-scrollbar{display:none}
+.shortcut{flex:0 0 68px;min-height:64px;border:0;background:transparent;border-radius:16px;font-size:13px;font-weight:800;padding:8px 2px;color:var(--ink)}
+.shortcut .ic{display:block;font-size:25px;margin-bottom:3px;line-height:1.1}
+.shortcut.on{background:var(--bg2);color:var(--sky)}
+.shortcut:active{background:var(--bg2)}
+/* أدوات المقطع المختار: نفس الصف الواحد كيتبدل */
+.contextBar{display:none}
+.contextBar.on{display:flex;grid-template-columns:none;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.contextBar.on::-webkit-scrollbar{display:none}
+.contextBar button{flex:0 0 68px;min-width:68px;min-height:64px;border:0;background:transparent;border-radius:16px;font-size:13px;font-weight:800;padding:8px 2px;color:var(--ink);white-space:normal}
+.contextBar button .ic{display:block;font-size:25px;margin-bottom:3px;line-height:1.1}
+.contextBar button[data-ctx="split"]{background:var(--gold);color:#3a2a00}
+.contextBar button.danger{background:transparent;color:#b91c1c}
+.contextBar button:active{background:var(--bg2)}
+/* المتقدم ما كيبانش في الصفحة: كيتفتح في لوحة «المزيد» */
+#advancedTools{display:none}
+#modalBody #advancedTools{display:block;border:0;margin:0}
+#modalBody #advancedTools>summary{display:none}
+#modalBody #advancedTools .advIn{padding:0}
+#modalBody #advancedTools .card{box-shadow:none}
+/* لوحات كتطلع من لتحت نظيفة، والكتابة مثبتة الفوق فوق الكلافيي */
+.sheet{border-radius:24px 24px 0 0;animation:sheetUp .28s cubic-bezier(.32,.72,.24,1)}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.modal.topSheet .sheet{animation:none;border-radius:20px}
+.sheetOptions{gap:8px}
+.sheetOptions button{min-height:68px;border-radius:16px;background:var(--bg2)}
+@media (prefers-reduced-motion:reduce){.sheet,.card{animation:none}}
+
+/* ===== v0.1.27: إصلاحات بصرية من لقطات Appetize =====
+   صف الأدوات في التدفق (محجوزة بلاصتو، ما كيغطي لا مقاطع لا بطاقة
+   «جيب فيديو»)، المؤشر الأحمر محتوى داخل التايملاين، اللوحات فوقو،
+   والتنقل السفلي مخبي في المحرر باش ما يبانش باهت وراء الأدوات. */
+.shortcutBar{position:static;bottom:auto;z-index:auto;margin:10px 0 calc(10px + env(safe-area-inset-bottom))}
+body.in-editor{padding-bottom:env(safe-area-inset-bottom)}
+body.in-editor nav{display:none}
+.tlZone{position:relative;overflow:hidden;padding:26px 46px 8px}
+.tlPlayhead{z-index:3}
+.modal{z-index:200}
+.sheet{position:relative;z-index:201}
+
+/* ===== v0.1.27: المحرر في شاشة وحدة بلا سكرول + شارة الوقت كاملة ===== */
+body.in-editor{padding-bottom:0}
+body.in-editor header{padding:6px 14px}
+body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.editorShell{display:flex;flex-direction:column;height:calc(100dvh - 104px - env(safe-area-inset-bottom));min-height:0}
+.editorTop{padding:0 2px 6px;flex:0 0 auto}
+.editorTop .iconBtn{width:44px;height:44px}
+.exportPill{min-height:44px;padding:8px 18px}
+.editorShell video#preview{height:27vh;max-height:27vh}
+#previewPoster{height:27vh}
+#previewStatus{margin:4px 4px 0;font-size:12px;flex:0 0 auto}
+.transport{padding:2px 0;margin:0;gap:10px;flex:0 0 auto}
+.transport button{min-width:44px;min-height:44px}
+.transport .histBtn{width:44px;height:44px}
+.transport #playBtn{width:52px;height:52px;font-size:26px}
+.tlZone{margin-top:2px;padding:24px 10px 6px;flex:1 1 auto;min-height:0;overflow:hidden}
+.ruler{height:24px;margin:0 2px 2px}
+.strip{min-height:46px}.thumb{min-height:46px;flex-basis:64px}.addBlue{flex-basis:46px;min-height:46px}
+#timelineDetails>summary{padding:4px;font-size:13px}
+.tl{max-height:16vh;overflow-y:auto}
+.track{min-height:40px;margin:3px 0}.clip{min-height:38px}
+.shortcutBar{position:sticky;bottom:0;margin:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));flex:0 0 auto;z-index:7}
+.shortcut,.contextBar button{flex-basis:62px;min-width:62px;min-height:56px;font-size:12px;padding:6px 2px}
+.shortcut .ic,.contextBar button .ic{font-size:22px}
+.tlPlayhead .phMark{max-width:92px}
+@media (max-height:700px){.editorShell video#preview,#previewPoster{height:23vh;max-height:23vh}.tl{max-height:13vh}}
+
+/* ===== v0.1.28: شارة الوقت الحمراء — تموضع LTR محصور نهائياً =====
+   الشارة ولات ابنة مباشرة لـ tlZone (ماشي داخل خط المؤشر)، وموضعها
+   بـ left + clamp بين 38px و calc(100% - 38px) مع translateX(-50%)،
+   فمركزها عمرو ما يقرب للحافة بأقل من 38px مهما كان pct أو RTL. */
+.tlZone .phMark{position:absolute;top:2px;left:calc(100% - 38px);right:auto;transform:translateX(-50%);direction:ltr;background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005;pointer-events:none;z-index:31;max-width:92px}
