@@ -206,17 +206,25 @@ body.kb-open .sheet{max-height:calc(var(--vvh) - 4px);border-radius:20px 20px 0 
 details.advanced{border:1px solid var(--line);border-radius:18px;background:var(--card);margin:0 0 14px;overflow:hidden}
 details.advanced>summary{padding:18px;font-size:17px;font-weight:900;cursor:pointer;list-style:none}
 details.advanced .advIn{padding:0 10px 10px}
-/* v0.1.14: مقابض/جرّ حتى في شريط الصور المصغرة (المقطع الرئيسي) */
+/* v0.1.15: مقابض/جرّ حتى في شريط الصور المصغرة (المقطع الرئيسي) */
 .thumb{position:relative;padding-inline:24px}
 .trimHandle{position:absolute;top:0;bottom:0;width:22px;background:var(--gold);color:#3a2a00;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;cursor:ew-resize;touch-action:none;z-index:3}
 .trimHandle.hStart{inset-inline-start:0;border-radius:10px 0 0 10px}
 .trimHandle.hEnd{inset-inline-end:0;border-radius:0 10px 10px 0}
 .thumb .durLab{background:#0008;color:#fff;border-radius:99px;padding:1px 7px;margin-inline-start:6px;font-size:11px}
 .thumb{touch-action:none;user-select:none;-webkit-user-select:none}
+/* v0.1.15: جرّ/قص موثوق في WebView + إبراز المقطع الجديد */
+.clip,.thumb,.trimHandle,.strip,.tl,.track{touch-action:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.clip,.thumb{position:relative;will-change:transform}
+.clip.dragging,.thumb.dragging{transform:scale(1.04);box-shadow:0 14px 30px rgba(0,0,0,.35);opacity:.94;z-index:20!important;outline:3px solid var(--gold2)}
+.clip.trimming,.thumb.trimming{outline:3px solid var(--gold2);z-index:20}
+.track.revealFlash{animation:revealFlash 1s ease 3;border:3px solid var(--ok)!important;border-radius:14px}
+@keyframes revealFlash{50%{background:#bbf7d0;transform:scale(1.01)}}
+.genOverlay{z-index:999!important}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.14 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.15 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -336,7 +344,7 @@ details.advanced .advIn{padding:0 10px 10px}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.14 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.15 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -495,14 +503,64 @@ let selClip=null,suppressClipClickUntil=0;
 function mainVideoClip(){ensureProject();
   for(const tr of current.tracks){const c=(tr.clips||[]).find(x=>x.kind==="mainVideo");if(c)return c}
   return null}
+const PX_PER_SEC=40; /* 40px ≈ ثانية وحدة في التايملاين */
+function videoClipsInOrder(){
+  ensureProject();
+  const tr=current.tracks[0];if(!tr)return[];
+  return (tr.clips||[]).map((c,i)=>({c,i})).filter(x=>x.c.kind==="mainVideo")
+    .sort((a,b)=>((+a.c.start||0)-(+b.c.start||0))||a.i-b.i).map(x=>x.c);
+}
 function projectDurationSec(){
   ensureProject();
-  const v=$("preview"),mv=mainVideoClip();
-  /* الموسيقى على قد الفيديو الرئيسي، ماشي أطول مقطع آخر في المشروع */
-  if(mv&&+mv.sec>0)return Math.round(+mv.sec*10)/10;
+  const vids=videoClipsInOrder();
+  if(vids.length){
+    const end=Math.max(...vids.map(c=>(+c.start||0)+(+c.sec||0)));
+    if(end>0)return Math.round(end*10)/10;
+  }
+  const v=$("preview");
   if(v&&isFinite(v.duration)&&v.duration>0)return Math.round(v.duration*10)/10;
   let d=0;current.tracks.forEach(tr=>(tr.clips||[]).forEach(c=>{d=Math.max(d,(+c.start||0)+(+c.sec||0))}));
   return d>0?Math.round(d*10)/10:8;
+}
+/* حسابات نقية قابلة للاختبار: RTL البداية في اليمين، النهاية في اليسار */
+function trimMath(orig,handle,dx){
+  const origSec=+orig.sec||1,origStart=+orig.start||0,origTrim=+orig.trimStart||0,srcSec=+orig.srcSec||0;
+  const dSec=Math.round(dx/PX_PER_SEC*10)/10;let sec,start=origStart,trimStart=origTrim;
+  if(handle==="start"){
+    /* مقبض اليمين: الجر لليسار (dx<0) كيقصّر من البداية، لليمين كيمدّد للوراء */
+    sec=Math.max(0.5,Math.round((origSec+dSec)*10)/10);
+    sec=Math.min(sec,Math.round((origSec+origTrim)*10)/10); /* ما نتجاوزوش بداية المصدر */
+    trimStart=Math.max(0,Math.round((origTrim-(sec-origSec))*10)/10);
+    start=Math.max(0,Math.round((origStart-(sec-origSec))*10)/10);
+    if(start===0&&origStart-(sec-origSec)<0){sec=Math.round((origSec+origStart)*10)/10;
+      trimStart=Math.max(0,Math.round((origTrim-origStart)*10)/10)}
+  }else{
+    /* مقبض اليسار: الجر لليسار (dx<0) كيطوّل، لليمين كيقصّر */
+    sec=Math.max(0.5,Math.round((origSec-dSec)*10)/10);
+    if(srcSec)sec=Math.min(sec,Math.max(0.5,Math.round((srcSec-origTrim)*10)/10));
+  }
+  return{sec,start,trimStart};
+}
+function dragStartMath(origStart,dx){return Math.max(0,Math.round(((+origStart||0)-dx/PX_PER_SEC)*10)/10)}
+function normalizeVideoStarts(){
+  /* ترتيب المصفوفة هو ترتيب التشغيل بعد التبديل، ماشي ترتيب start القديم */
+  let t=0;const tr=current.tracks[0];if(!tr)return;
+  (tr.clips||[]).filter(c=>c.kind==="mainVideo").forEach(c=>{c.start=Math.round(t*10)/10;t+=(+c.sec||0)});
+}
+function exportTimelinePlan(){
+  ensureProject();
+  const vids=videoClipsInOrder();
+  const videoEnd=vids.length?Math.max(...vids.map(c=>(+c.start||0)+(+c.sec||0))):0;
+  const segs=captionSegments();
+  const capEnd=segs.length?Math.max(...segs.map(x=>x.end)):0;
+  const texts=exportTextLayers();
+  const textEnd=texts.length?Math.max(...texts.map(x=>x.end)):0;
+  let duration=vids.length?Math.max(videoEnd,Math.min(capEnd,videoEnd||capEnd),Math.min(textEnd,videoEnd||textEnd))
+    :Math.max(capEnd,textEnd,3);
+  /* إلا الكابشن/النص أطول من الفيديو بلا قصد، المدة هي مدة المشروع (الفيديو) */
+  if(vids.length)duration=videoEnd;
+  return{clips:vids.map(c=>({start:+c.start||0,sec:+c.sec||0,trimStart:+c.trimStart||0,speed:c.speed||1,label:c.label})),
+    duration:Math.round(duration*10)/10,videoEnd:Math.round(videoEnd*10)/10,segs,texts};
 }
 function selClipObj(){if(!selClip||!current)return null;
   const tr=current.tracks[selClip[0]];return tr?{tr,clip:tr.clips[selClip[1]]}:null}
@@ -558,55 +616,82 @@ function contextAction(act){
     saveProjects();loadTimeline();
     toast("تقسم المقطع لجوج عند "+off+"ث ✂️");return}
 }
+function selectClipAt(ti,ci){
+  selClip=[ti,ci];
+  const c=current.tracks[ti]&&current.tracks[ti].clips[ci];
+  if(c&&(c.kind==="music"||c.kind==="sfx"||c.kind==="audio"))playClipAudio(c).catch(e=>toast("ما قدرناش نشغلو الصوت: "+e.message));
+  else if(c&&c.kind==="voice")speakText(c.text||c.label);
+  else if(c&&(c.kind==="caption"||c.kind==="text"))setPreviewCaption(c.text||c.label);
+  else if(c&&c.kind==="keyframes")playKeyframes(c.target,c.points,c.sec);
+  loadTimeline();
+}
 function bindClipDrag(el){
+  el.addEventListener("contextmenu",ev=>ev.preventDefault());
   el.addEventListener("pointerdown",ev=>{
+    if(ev.button!==undefined&&ev.button>0)return;
     const handle=ev.target.closest?ev.target.closest(".trimHandle"):null;
     const ti=el.dataset.clip?+el.dataset.clip.split(":")[0]:0;
     const ci=el.dataset.clip?+el.dataset.clip.split(":")[1]:+el.dataset.strip;
     const clip=current.tracks[ti]&&current.tracks[ti].clips[ci];if(!clip)return;
+    ev.preventDefault();
     selClip=[ti,ci];
-    const x0=ev.clientX;let dx=0,moved=false;
-    const origSec=+clip.sec||1,origStart=+clip.start||0,origTrim=+clip.trimStart||0;
-    const srcSec=+clip.srcSec||(clip.kind==="mainVideo"&&isFinite($("preview").duration)?$("preview").duration:0);
+    const x0=ev.clientX;let dx=0,moved=false,finished=false;
+    const orig={sec:+clip.sec||1,start:+clip.start||0,trimStart:+clip.trimStart||0,
+      srcSec:+clip.srcSec||(clip.kind==="mainVideo"&&isFinite($("preview").duration)?$("preview").duration:0)};
     try{el.setPointerCapture(ev.pointerId)}catch(e){}
-    const mv=e2=>{dx=e2.clientX-x0;
-      if(Math.abs(dx)>8){moved=true;
-        if(handle){
-          /* RTL: البداية في اليمين والنهاية في اليسار.
-             مقبض البداية: الجر لليمين كيقصّر. مقبض النهاية: الجر لليسار كيطوّل. */
-          const dSec=Math.round(dx/28*10)/10;
-          if(handle.dataset.trim==="start"){
-            let ns=Math.max(0.5,Math.round((origSec-dSec)*10)/10);
-            if(srcSec)ns=Math.min(ns,Math.max(0.5,Math.round((srcSec-origTrim)*10)/10));
-            clip.sec=ns;clip.start=Math.max(0,Math.round((origStart+(origSec-ns))*10)/10);
-            clip.trimStart=Math.max(0,Math.round((origTrim+(origSec-ns))*10)/10);
-          }else{
-            let ns=Math.max(0.5,Math.round((origSec-dSec)*10)/10);
-            if(srcSec)ns=Math.min(ns,Math.max(0.5,Math.round((srcSec-origTrim)*10)/10));
-            clip.sec=ns;
-          }
-          const lab=el.querySelector(".durLab");if(lab)lab.textContent=clip.sec+"ث";
-        }else{
-          el.style.transform="translateX("+dx+"px)";el.style.zIndex=5;
-        }}};
-    const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);
-      el.style.transform="";el.style.zIndex="";
-      if(!moved)return;
-      suppressClipClickUntil=Date.now()+350;
-      if(handle){clip._trimmed=true;saveProjects();loadTimeline();
+    const freshEl=()=>document.querySelector(el.dataset.clip?'[data-clip="'+el.dataset.clip+'"]':'[data-strip="'+el.dataset.strip+'"]')||el;
+    const mv=e2=>{
+      if(finished)return;
+      dx=e2.clientX-x0;
+      if(Math.abs(dx)<=6)return;
+      moved=true;e2.preventDefault();
+      const fe=freshEl();
+      if(handle){
+        const r=trimMath(orig,handle.dataset.trim,dx);
+        clip.sec=r.sec;clip.start=r.start;clip.trimStart=r.trimStart;
+        fe.classList.add("trimming");
+        fe.style.flexBasis=Math.max(96,Math.round(r.sec*PX_PER_SEC))+"px";
+        const lab=fe.querySelector(".durLab");if(lab)lab.textContent=r.sec+"ث ✂️";
+      }else{
+        fe.classList.add("dragging");
+        fe.style.transform="translateX("+dx+"px) scale(1.04)";fe.style.zIndex=20;
+        const lab=fe.querySelector(".durLab");
+        if(lab)lab.textContent="↔️ يبدا "+dragStartMath(orig.start,dx)+"ث";
+      }};
+    const cleanup=()=>{finished=true;
+      window.removeEventListener("pointermove",mv,true);
+      window.removeEventListener("pointerup",up,true);
+      window.removeEventListener("pointercancel",up,true);
+      const fe=freshEl();fe.classList.remove("dragging","trimming");
+      fe.style.transform="";fe.style.zIndex=""};
+    const up=e2=>{
+      if(finished)return;
+      if(e2&&typeof e2.clientX==="number")dx=e2.clientX-x0;
+      const wasMoved=moved||Math.abs(dx)>6;
+      cleanup();
+      if(!wasMoved){selectClipAt(ti,ci);return}
+      suppressClipClickUntil=Date.now()+400;
+      if(handle){
+        const r=trimMath(orig,handle.dataset.trim,dx);
+        clip.sec=r.sec;clip.start=r.start;clip.trimStart=r.trimStart;clip._trimmed=true;
+        saveProjects();loadTimeline();
         if(clip.kind==="mainVideo")seekPreviewToTrim(clip);
         toast("تقص المقطع: ولى "+clip.sec+"ث ✂️");return}
       const clips=current.tracks[ti].clips;
-      /* RTL: الجر لليسار = لقدام في الوقت (المقطع الجاي)، لليمين = للوراء */
-      if(Math.abs(dx)>56&&clips.length>1){
+      /* RTL: الجر لليسار = لقدام (المقطع الجاي)، لليمين = للوراء */
+      if(Math.abs(dx)>=48&&clips.length>1){
         const ni=ci+(dx<0?1:-1);
-        if(ni>=0&&ni<clips.length){[clips[ci],clips[ni]]=[clips[ni],clips[ci]];selClip=[ti,ni];
+        if(ni>=0&&ni<clips.length){
+          [clips[ci],clips[ni]]=[clips[ni],clips[ci]];selClip=[ti,ni];
+          if(ti===0)normalizeVideoStarts();
           saveProjects();loadTimeline();toast("تبدل بلاصة المقطع ↔️");return}}
-      const dSec=Math.round(-dx/28*10)/10;
-      clip.start=Math.max(0,Math.round((origStart+dSec)*10)/10);
+      clip.start=dragStartMath(orig.start,dx);
       saveProjects();loadTimeline();
       toast(clip.start>0?"تزحزح المقطع: كيبدا في "+clip.start+"ث ↔️":"المقطع في البداية ↔️")};
-    el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
+    /* مستمعات على window بـ capture: إعادة رسم التايملاين ولا تمرير WebView ما يقتلوش الجرّ */
+    window.addEventListener("pointermove",mv,true);
+    window.addEventListener("pointerup",up,true);
+    window.addEventListener("pointercancel",up,true);
   });
 }
 function seekPreviewToTrim(clip){
@@ -624,8 +709,8 @@ function loadTimeline(){
     '<button data-track-mute="'+ti+'" title="كتم/تشغيل صوت المسار">'+(tr.muted?"🔇":"🔊")+'</button></span></span>'+
     (tr.clips.length?tr.clips.map((c,ci)=>{
       const isSel=selClip&&selClip[0]===ti&&selClip[1]===ci;
-      const off=Math.min(220,Math.round((+c.start||0)*28));
-      return '<span class="clip '+tr.cls+(isSel?" sel":"")+(c._new?" new":"")+'" style="flex:'+Math.max(1,c.sec||1)+';margin-inline-start:'+off+'px" data-clip="'+ti+":"+ci+'" title="'+esc(c.label)+'">'+
+      const off=Math.min(400,Math.round((+c.start||0)*PX_PER_SEC));
+      return '<span class="clip '+tr.cls+(isSel?" sel":"")+(c._new?" new":"")+'" style="flex:0 0 '+Math.max(96,Math.round((c.sec||1)*PX_PER_SEC))+'px;margin-inline-start:'+off+'px" data-clip="'+ti+":"+ci+'" title="'+esc(c.label)+'">'+
       (isSel?'<span class="trimHandle hStart" data-trim="start" title="جرّ لقص البداية">◀</span>':"")+
       ((c.kind==="music"||c.kind==="sfx"||c.kind==="audio"||c.kind==="voice")?'<span class="playMark">▶</span>':"")+
       esc(c.label)+'<span class="durLab">'+(c.sec||1)+'ث</span>'+
@@ -735,7 +820,7 @@ function previewStatusReady(v){
     status.textContent="✅ الفيديو واجد: "+Math.round(v.duration)+" ثانية • "+v.videoWidth+"×"+v.videoHeight+" — اضغط ▶️";
     try{ensureProject();const mv=mainVideoClip();
       if(mv){mv.srcSec=Math.round(v.duration*10)/10;
-        if(!mv.trimStart&&Math.abs((mv.sec||0)-v.duration)>0.6&&!mv._trimmed)
+        if(videoClipsInOrder().length<=1&&!mv.trimStart&&Math.abs((mv.sec||0)-v.duration)>0.6&&!mv._trimmed)
           mv.sec=Math.round(v.duration*10)/10;
         saveProjects();loadTimeline()}}catch(e){}
     return true}
@@ -843,7 +928,7 @@ function renderStrip(){
   const poster=$("previewPoster").src||"";
   $("strip").innerHTML=(clips.length?clips.map((c,i)=>{
     const isSel=selClip&&selClip[0]===0&&selClip[1]===i;
-    return '<div class="thumb'+(isSel?" sel":"")+'" data-strip="'+i+'" '+(poster?'style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.45)),url('+poster+')"':"")+'>'+
+    return '<div class="thumb'+(isSel?" sel":"")+'" data-strip="'+i+'" style="flex:0 0 '+Math.max(96,Math.round((c.sec||1)*PX_PER_SEC))+'px;'+(poster?'background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.45)),url('+poster+')':"")+'">'+
     (isSel?'<span class="trimHandle hStart" data-trim="start" title="جرّ لقص البداية">◀</span>':"")+
     esc(c.label)+'<span class="durLab">'+(c.sec||1)+'ث</span>'+
     (isSel?'<span class="trimHandle hEnd" data-trim="end" title="جرّ لقص النهاية">▶</span>':"")+'</div>'}).join("")
@@ -1042,6 +1127,20 @@ function applyVisualEffect(name){
   else wrap.style.animation="anFade .8s ease both";
   return true;
 }
+function revealClip(ti){
+  const det=$("timelineDetails");if(det)det.open=true;
+  const show=()=>{
+    const el=document.querySelector('[data-track="'+ti+'"]');if(!el)return;
+    const tl=$("timeline");
+    if(tl)tl.scrollTop=Math.max(0,el.offsetTop-8);
+    el.classList.add("revealFlash");el.dataset.revealed="1";
+    const clipEl=el.querySelector("[data-clip]");
+    if(clipEl){clipEl.dataset.revealed="1";
+      try{clipEl.scrollIntoView({behavior:"smooth",block:"center",inline:"center"})}catch(e){}}
+    setTimeout(()=>el.classList.remove("revealFlash"),3200);
+  };
+  requestAnimationFrame(show);setTimeout(show,120);setTimeout(show,420);
+}
 function addOwnTrack(icon,name,label,sec=4,extra){
   ensureProject();
   current.tracks.forEach(tr=>tr.clips.forEach(c=>delete c._new));
@@ -1054,9 +1153,7 @@ function addOwnTrack(icon,name,label,sec=4,extra){
   const el=document.querySelector('[data-track="'+ti+'"]');
   if(!el||!el.textContent.includes(clip.label.slice(0,18)))
     throw new Error("المقطع ما بانش في التايملاين");
-  const det=$("timelineDetails");if(det)det.open=true;
-  setTimeout(()=>{const clipEl=el.querySelector("[data-clip]");
-    (clipEl||el).scrollIntoView({behavior:"smooth",block:"center",inline:"center"})},80);
+  revealClip(ti);
   return {trackIndex:ti,clip,track};
 }
 function addClip(track,label,sec=4,icon,name,extra){
@@ -1126,7 +1223,8 @@ function shortcutAction(sc,action,label){
     runGeneration("موسيقى "+mood+" داخلية",["كنولّد الموسيقى في الهاتف","كنحفظها في الأصول","كنزيدها للتايملاين"],async()=>{
       const sec=projectDurationSec();const r=await createMusicClip({label:"موسيقى "+mood+" (داخلية)",sec,mood,volume:.5,icon:"🎵",name:"موسيقى"});
       try{await playClipAudio(r.clip)}catch(e){}
-      toast("تزادت الموسيقى "+mood+" ("+sec+"ث على قد الفيديو) وكتسمع دابا 🎵");return r});return}
+      revealClip(r.trackIndex);
+      toast("تزادت الموسيقى "+mood+" ("+sec+"ث على قد المشروع) وبانت في التايملاين 🎵");return r});return}
   if(action==="importVideo"){$("mainVideo").click();return}
   if(action==="assets"){openAssetsSheet();return}
   if(action==="keyframes"){openKeyframes();return}
@@ -1806,20 +1904,20 @@ function renderAssets(){
   };
 }
 
-/* ===== التصدير v0.1.14: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
+/* ===== التصدير v0.1.15: MP4 مباشر داخل الهاتف + خطة JSON بديلة ===== */
 const presets=[["TikTok 9:16","1080x1920"],["YT Short 9:16","1080x1920"],["YouTube 16:9","1920x1080"],["Instagram 1:1","1080x1080"],["4K HDR","2160x3840"]];
 let preset=presets[0];
 $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" on":"")+'" data-preset="'+i+'">'+p[0]+'</button>').join("");
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.14",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.15",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.14 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.15 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
@@ -1839,15 +1937,32 @@ let lastExport=null,exporting=false,audioCtx=null,mediaSrcNode=null;
 function exportSize(){let[w,h]=preset[1].split("x").map(Number);
   const scale=Math.min(1,1920/Math.max(w,h)); /* سقف 1080x1920 للاستقرار داخل الهاتف */
   return[Math.max(2,Math.round(w*scale/2)*2),Math.max(2,Math.round(h*scale/2)*2)]}
-function captionSegments(){
+function exportLayers(kind){
   ensureProject();
-  const applied=current.tracks.filter(tr=>tr.applied&&!tr.hidden).flatMap(tr=>tr.clips)
-    .filter(c=>c.kind==="caption"||c.kind==="text");
-  const clips=applied.length?applied:((current.tracks[1]&&!current.tracks[1].hidden&&current.tracks[1].clips)||[]);
-  let t=0;const segs=clips.map(c=>{const s={start:t,end:t+(+c.sec||5),text:c.text||c.label};t=s.end;return s});
+  const seen=new Set(),out=[];
+  current.tracks.forEach(tr=>{
+    if(tr.hidden)return;
+    (tr.clips||[]).forEach(c=>{
+      if(c.kind!==kind)return;
+      const text=String(c.text||c.label||"").replace(/^[^:：]{1,30}[:：]\s*/,"").trim();
+      if(!text)return;
+      const key=text+"|"+(c.sec||5);
+      if(seen.has(key))return;seen.add(key);
+      out.push({text,sec:+c.sec||5,start:+c.start||0});
+    })});
+  return out;
+}
+function captionSegments(){
+  const clips=exportLayers("caption");
+  let t=0;const segs=clips.map(c=>{
+    const start=c.start>0?c.start:t;
+    const s={start,end:start+c.sec,text:c.text};t=Math.max(t,s.end);return s});
   if(segs.length)return segs;
-  const lines=((current&&current.script)||"أخبار السوق").split(/\n+/).filter(Boolean);
+  const lines=((current&&current.script)||"").split(/\n+/).filter(Boolean);
   return lines.map((l,i)=>({start:i*5,end:i*5+5,text:l}));
+}
+function exportTextLayers(){
+  return exportLayers("text").map(c=>({start:c.start,end:c.start+c.sec,text:c.text}));
 }
 function wrapLines(ctx,text,maxW){const words=String(text).split(/\s+/);const lines=[];let line="";
   for(const wd of words){const test=line?line+" "+wd:wd;
@@ -1859,10 +1974,10 @@ function drawCover(ctx,vid,x,y,w,h){const vw=vid.videoWidth,vh=vid.videoHeight;i
   const s=Math.max(w/vw,h/vh),dw=vw*s,dh=vh*s;ctx.drawImage(vid,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function drawContain(ctx,vid,x,y,w,h){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;
   const s=Math.min(w/vw,h/vh),dw=vw*s,dh=vh*s;ctx.drawImage(vid,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function drawExportFrame(ctx,W,H,t,vid,segs){
+function drawExportFrame(ctx,W,H,t,vid,segs,texts,showVid){
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#e0f2fe");g.addColorStop(.55,"#fff8ec");g.addColorStop(1,"#fde68a");
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  const hasVid=vid&&vid.src&&vid.readyState>=2&&vid.videoWidth;
+  const hasVid=showVid!==false&&vid&&vid.src&&vid.readyState>=2&&vid.videoWidth;
   if(hasVid){ctx.save();try{ctx.filter="blur(28px) brightness(.75)"}catch(e){}
     drawCover(ctx,vid,-40,-40,W+80,H+80);ctx.restore();
     /* Keyframes: زوم وتحريك الفيديو/الصورة في التصدير */
@@ -1883,7 +1998,7 @@ function drawExportFrame(ctx,W,H,t,vid,segs){
       ctx.globalAlpha=Math.max(0,Math.min(1,(((a.opacity??100)+(((b.opacity??100)-(a.opacity??100))*k))/100)));
     }
     drawContain(ctx,vid,0,H*.11,W,H*.72);ctx.restore();
-  }else if(mainVideoFile){
+  }else if(mainVideoFile&&showVid!==false){
     ctx.fillStyle="#0b1c2a";ctx.fillRect(0,0,W,H);
     ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="800 "+Math.round(W*.05)+"px system-ui";
     ctx.fillText("⚠️ الفيديو الرئيسي ما تقراش",W/2,H*.5);
@@ -1895,7 +2010,8 @@ function drawExportFrame(ctx,W,H,t,vid,segs){
     ctx.fillText(store.get("channel","أخبار السوق"),W/2,H*.60);
   }
   /* العنوان في الفوق */
-  const title=(current&&current.name)||$("layerTitle").textContent||"أخبار السوق";
+  const activeTexts=(texts||[]).filter(x=>t>=x.start&&t<x.end);
+  const title=(activeTexts[0]&&activeTexts[0].text)||(current&&current.name)||$("layerTitle").textContent||"أخبار السوق";
   const animClip=current&&current.tracks?current.tracks.flatMap(tr=>tr.clips).find(c=>c.anim):null;
   const pulse=animClip?1+Math.sin(t*4)*.03:1;
   ctx.save();ctx.translate(W/2,H*.065);ctx.scale(pulse,pulse);
@@ -1904,6 +2020,11 @@ function drawExportFrame(ctx,W,H,t,vid,segs){
   ctx.fillStyle="rgba(10,30,50,.88)";roundRect(ctx,-tw/2,-H*.032,tw,H*.064,Math.round(W*.03));ctx.fill();
   ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(title,0,0);
   ctx.fillStyle="#22c55e";ctx.fillRect(-tw*.22,H*.020,tw*.44,Math.max(3,H*.004));ctx.restore();
+  activeTexts.slice(1,3).forEach((x,i)=>{
+    ctx.font="800 "+Math.round(W*.042)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+    const w2=Math.min(W*.92,ctx.measureText(x.text).width+W*.08),y2=H*(.115+i*.05);
+    ctx.fillStyle="rgba(10,30,50,.78)";roundRect(ctx,W/2-w2/2,y2-H*.024,w2,H*.048,Math.round(W*.025));ctx.fill();
+    ctx.fillStyle="#fff";ctx.fillText(x.text,W/2,y2)});
   /* الكابشن فوق منطقة الأمان، والأسفل يبقى خاوي */
   const seg=segs.find(s=>t>=s.start&&t<s.end)||segs[segs.length-1];
   if(seg&&seg.text){ctx.font="800 "+Math.round(W*.048)+"px system-ui";
@@ -1921,7 +2042,8 @@ $("mp4ExportBtn").onclick=async()=>{
   if(exporting)return;
   /* التقدم كيبان فوراً عند الضغط: حتى خطوة ما كتخدم في الصمت (v0.1.13) */
   exporting=true;
-  const overlay=$("genOverlay");overlay.style.display="flex";
+  const overlay=$("genOverlay");overlay.style.display="flex";overlay.style.zIndex="999";
+  overlay.style.visibility="visible";void overlay.offsetWidth;
   let cancelled=false,lastProgress=Date.now(),watchdog=null;
   const tStart=Date.now();
   const progress=(pct,stage)=>{lastProgress=Date.now();
@@ -1949,8 +2071,9 @@ $("mp4ExportBtn").onclick=async()=>{
       return fail("هاد الجهاز ما كيدعمش التصدير المباشر — استعمل خطة JSON + FFmpeg ⚠️");
     if(!current)loadTimeline();
     const vid=$("preview"),hasVid=!!mainVideoFile;
-    const segs=captionSegments();
-    const mv=mainVideoClip();
+    const plan=exportTimelinePlan();
+    const segs=plan.segs,texts=plan.texts;
+    const mv=plan.clips[0]||mainVideoClip();
     const trimStart=mv?(+mv.trimStart||0):0;
     if(hasVid){
       progress(3,"تصدير MP4 — كنتحقق من الفيديو الرئيسي…");
@@ -1975,8 +2098,8 @@ $("mp4ExportBtn").onclick=async()=>{
       if(!vid.videoWidth||!isFinite(vid.duration)||vid.duration<=0)
         throw new Error("ما قدرناش نقراو الفيديو الرئيسي للتصدير — عاود اختارو من 📁 ملفات ولا جرّب MP4 آخر.");
     }
-    let duration=hasVid?(mv&&+mv.sec>0?+mv.sec:vid.duration-trimStart)
-      :(segs.length?segs[segs.length-1].end:15);
+    let duration=hasVid?plan.duration
+      :(segs.length?Math.max(...segs.map(x=>x.end)):15);
     duration=Math.min(Math.max(0.5,duration),180);
     if(!hasVid)duration=Math.max(3,duration);
     const[W,H]=exportSize();
@@ -2043,12 +2166,27 @@ $("mp4ExportBtn").onclick=async()=>{
     const t0=Date.now();recorder.start(250);
     musicSources.forEach(src=>{try{src.start()}catch(e){}});
     const stages=["كنجهز المشهد","كنركّب الفيديو والكابشن","كنسجّل MP4","اللمسات الأخيرة"];
+    let activeClip=-2;
     await new Promise(resolve=>{
       const tick=()=>{const t=(Date.now()-t0)/1000;
-        drawExportFrame(ctx,W,H,t,hasVid?vid:null,segs);
+        let showVid=false;
+        if(hasVid){
+          const idx=plan.clips.findIndex(c=>t>=c.start&&t<c.start+c.sec);
+          if(idx>=0){
+            showVid=true;const c=plan.clips[idx];
+            if(idx!==activeClip){activeClip=idx;
+              try{vid.currentTime=c.trimStart+Math.max(0,t-c.start)}catch(e){}
+              vid.playbackRate=c.speed||1;
+              if(vid.paused)vid.play().catch(()=>{});
+            }else if(Math.abs(vid.currentTime-(c.trimStart+(t-c.start)))>0.45){
+              try{vid.currentTime=c.trimStart+(t-c.start)}catch(e){}
+            }
+          }else if(activeClip!==-1){activeClip=-1;vid.pause()}
+        }
+        drawExportFrame(ctx,W,H,t,hasVid?vid:null,segs,texts,showVid);
         const pct=Math.min(99,Math.max(15,Math.round(t/duration*100)));
-        progress(pct,"تصدير MP4 — "+stages[Math.min(3,Math.floor(pct/28))]);
-        if(cancelled||t>=duration||(hasVid&&vid.ended)){resolve();return}
+        progress(pct,"تصدير MP4 — "+stages[Math.min(3,Math.floor(pct/28))]+" ("+t.toFixed(1)+"/"+duration.toFixed(1)+"ث)");
+        if(cancelled||t>=duration){resolve();return}
         requestAnimationFrame(tick)};
       tick()});
     if(recorder.state!=="inactive")
@@ -2070,7 +2208,7 @@ $("mp4ExportBtn").onclick=async()=>{
     const showInfo=actual=>{
       $("exportInfo").textContent="✅ وجد الفيديو: "+ext.toUpperCase()+" · "+W+"×"+H+" · "+
         (actual?actual.toFixed(1):duration.toFixed(1))+" ثانية · "+(blob.size/1048576).toFixed(1)+"MB · "+audioNote+
-        (hasVid?" · فيه الفيديو الرئيسي 🎞️":" · مشهد عنوان/كابشن")+" · تحفظ حتى في مركز الأصول."};
+        (hasVid?" · فيه "+plan.clips.length+" مقطع فيديو بالترتيب 🎞️":" · مشهد عنوان/كابشن")+" · تحفظ حتى في مركز الأصول."};
     showInfo(0);
     $("exportPreview").onloadedmetadata=()=>showInfo($("exportPreview").duration);
     saveAsset(file,"فيديو").catch(()=>{});
