@@ -289,7 +289,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.20 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.21 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -410,7 +410,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.20 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.21 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -887,7 +887,7 @@ $("redoBtn").onclick=()=>{if(!redoStack.length)return toast("ما كاين حت�
   undoStack.push(snapshotProject());restoreSnapshot(redoStack.pop(),"عدنا خطوة لقدام ↪️")};
 $("playBtn").onclick=async()=>{const v=$("preview");
   if(mainVideoFile||v.src){$("previewPoster").style.display="none";
-    if(!v.videoWidth&&mainVideoFile){previewReady=false;previewRetry=0;retryPreview("play");
+    if(!v.videoWidth&&mainVideoFile){previewReady=false;previewAttemptIdx=-1;retryPreview("play");
       toast("كنعاود نجهز الفيديو… اضغط ▶️ مرة أخرى بعد ثواني");return}
     const mv=mainVideoClip(),a=mv?(+mv.trimStart||0):0,b=mv?a+(+mv.sec||0):0;
     if(v.paused&&(v.currentTime<a||(b&&v.currentTime>=b-0.05))){
@@ -913,15 +913,81 @@ $("preview").addEventListener("play",kfSyncLoop);
 $("preview").addEventListener("seeked",()=>kfApplyAt($("preview").currentTime||0));
 $("preview").addEventListener("timeupdate",()=>{if($("preview").paused)kfApplyAt($("preview").currentTime||0)});
 let mainVideoFile=null,mainVideoURL=null;
-function typedBlob(file,kind){
-  if(file.type)return file;
-  const n=(file.name||"").toLowerCase();
-  let type=kind==="video"?"video/mp4":"image/jpeg";
-  if(/\.(mov|qt)(\.|$)/.test(n)||n.startsWith("mov."))type="video/quicktime";
-  else if(/\.webm(\.|$)/.test(n)||n.startsWith("webm."))type="video/webm";
-  else if(/\.png(\.|$)/.test(n)||n.startsWith("png."))type="image/png";
-  else if(/\.webp(\.|$)/.test(n)||n.startsWith("webp."))type="image/webp";
+function genericType(t){return !t||t==="application/octet-stream"||t==="binary/octet-stream"}
+function mimeFromName(name,kind){
+  const n=(name||"").toLowerCase();
+  if(kind==="video"){
+    if(/\.(mov|qt)(\.|$)/.test(n)||n.startsWith("mov."))return "video/quicktime";
+    if(/\.webm(\.|$)/.test(n)||n.startsWith("webm."))return "video/webm";
+    if(/\.mkv(\.|$)/.test(n)||n.startsWith("mkv."))return "video/x-matroska";
+    if(/\.avi(\.|$)/.test(n)||n.startsWith("avi."))return "video/x-msvideo";
+    if(/\.(mpg|mpeg)(\.|$)/.test(n))return "video/mpeg";
+    if(/\.3gp(\.|$)/.test(n))return "video/3gpp";
+    if(/\.(mp4|m4v)(\.|$)/.test(n)||n.startsWith("mp4.")||n.startsWith("m4v."))return "video/mp4";
+    return "video/mp4";
+  }
+  if(/\.png(\.|$)/.test(n)||n.startsWith("png."))return "image/png";
+  if(/\.webp(\.|$)/.test(n)||n.startsWith("webp."))return "image/webp";
+  return "image/jpeg";
+}
+function typedBlob(file,kind,forceType){
+  const type=forceType||(genericType(file.type)?mimeFromName(file.name,kind):file.type);
+  if(!forceType&&!genericType(file.type))return file;
   return new Blob([file],{type});
+}
+/* v0.1.21: ملفات أندرويد بحال mp4.1000103369 بلا امتداد وبلا MIME —
+   كنعرفو الحاوية الحقيقية من أول بايتات (ftyp/EBML/RIFF) ماشي من الاسم */
+function sniffContainerBytes(b){
+  const txt=(a,z)=>String.fromCharCode(...b.slice(a,z));
+  if(b.length>=12&&txt(4,8)==="ftyp"){
+    const brand=txt(8,12);
+    if(brand.startsWith("qt"))return{mime:"video/quicktime",container:"MOV (QuickTime)",ext:"mov"};
+    if(brand.startsWith("3gp")||brand.startsWith("3g2"))return{mime:"video/3gpp",container:"3GP",ext:"3gp"};
+    return{mime:"video/mp4",container:"MP4 ("+brand.trim()+")",ext:"mp4"};
+  }
+  if(b.length>=4&&b[0]===0x1a&&b[1]===0x45&&b[2]===0xdf&&b[3]===0xa3)
+    return{mime:"video/webm",container:"WebM/MKV (EBML)",ext:"webm"};
+  if(b.length>=12&&txt(0,4)==="RIFF"&&txt(8,12)==="AVI ")
+    return{mime:"video/x-msvideo",container:"AVI",ext:"avi"};
+  if(b.length>=4&&txt(0,4)==="OggS")return{mime:"video/ogg",container:"Ogg",ext:"ogv"};
+  if(b.length>=3&&txt(0,3)==="FLV")return{mime:"video/x-flv",container:"FLV",ext:"flv"};
+  if(b.length>=4&&b[0]===0&&b[1]===0&&b[2]===1&&(b[3]===0xba||b[3]===0xb3))
+    return{mime:"video/mpeg",container:"MPEG",ext:"mpg"};
+  return null;
+}
+async function sniffContainer(file){
+  try{
+    const head=file.slice?file.slice(0,64):file;
+    let buf;
+    if(head.arrayBuffer)buf=await head.arrayBuffer();
+    else buf=await new Promise((res,rej)=>{const r=new FileReader();
+      r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(head)});
+    return sniffContainerBytes(new Uint8Array(buf));
+  }catch(e){return null}
+}
+function fmtSize(n){if(!n&&n!==0)return "؟";
+  if(n>=1048576)return (n/1048576).toFixed(1)+"MB";
+  if(n>=1024)return Math.round(n/1024)+"KB";return n+"B"}
+let mainVideoInfo=null; /* {name,size,type,sniffed} للتشخيص في رسالة الخطأ */
+/* سلسلة بدائل المعاينة بالترتيب: غلاف بنوع الحاوية ← الأصلي ← video/* ← data URL */
+function previewAttempts(file,info){
+  const mime=(info&&info.sniffed&&info.sniffed.mime)||
+    (genericType(file.type)?mimeFromName(file.name,"video"):file.type);
+  const list=[
+    {label:"نوع "+mime,make:async()=>URL.createObjectURL(new Blob([file],{type:mime}))},
+    {label:"الملف الأصلي",make:async()=>URL.createObjectURL(file)},
+    {label:"video/*",make:async()=>URL.createObjectURL(new Blob([file],{type:"video/*"}))},
+  ];
+  if(mime!=="video/mp4")list.push({label:"نوع video/mp4",
+    make:async()=>URL.createObjectURL(new Blob([file],{type:"video/mp4"}))});
+  if(file.size&&file.size<50*1048576)list.push({label:"data URL",
+    make:()=>new Promise((res,rej)=>{const r=new FileReader();
+      r.onload=()=>{let u=String(r.result||"");
+        if(u.startsWith("data:;")||u.startsWith("data:application/octet-stream"))
+          u="data:"+mime+u.slice(u.indexOf(";"));
+        res(u)};
+      r.onerror=()=>rej(new Error("FileReader"));r.readAsDataURL(file)})});
+  return list;
 }
 function frameBrightness(v){
   try{const c=document.createElement("canvas");c.width=32;c.height=32;
@@ -980,22 +1046,40 @@ async function showPreviewFrame(v,gen){
     retryPreview("error");
   },true);
 })();
-function retryPreview(why){
+let previewAttemptList=[],previewAttemptIdx=0;
+async function applyPreviewAttempt(idx,gen){
   const v=$("preview"),status=$("previewStatus");
-  if(!mainVideoFile||previewReady&&v.videoWidth)return;
-  if(previewRetry>=3){
-    status.textContent="⚠️ ما قدرناش نقراو هاد الفيديو في المعاينة بعد 3 محاولات. جرب MP4 آخر، ولا عاود اختارو من 📁 ملفات.";
-    toast("ما تقراش الفيديو في المعاينة ⚠️");return}
-  previewRetry++;
-  status.textContent="⏳ كنعاود نقرا الفيديو… محاولة "+previewRetry;
-  const gen=++previewGen;
-  /* محاولة 2: الملف الأصلي بلا غلاف نوع، محاولة 3: غلاف MP4 صريح */
-  const blob=previewRetry===2&&mainVideoOrig?mainVideoOrig:mainVideoFile;
+  const att=previewAttemptList[idx];if(!att)return false;
+  previewAttemptIdx=idx;previewRetry=idx;
+  status.textContent="⏳ كنجهز المعاينة… ("+att.label+")";
+  let url;
+  try{url=await att.make()}catch(e){return false}
+  if(gen!==previewGen){if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);return false}
   const oldURL=mainVideoURL;
-  mainVideoURL=URL.createObjectURL(blob);window.__rfpMainVideo=mainVideoFile;
-  v.src=mainVideoURL;v.load();
-  if(oldURL)setTimeout(()=>URL.revokeObjectURL(oldURL),4000);
+  mainVideoURL=url;window.__rfpMainVideo=mainVideoFile;
+  v.src=url;v.load();
+  if(oldURL&&oldURL.startsWith("blob:")&&oldURL!==url)
+    setTimeout(()=>URL.revokeObjectURL(oldURL),4000);
   primePreview(v,gen);
+  return true;
+}
+function previewFailFinal(){
+  const v=$("preview"),status=$("previewStatus"),info=mainVideoInfo||{};
+  const cont=info.sniffed?info.sniffed.container:"حاوية ما تعرفاتش";
+  const codecHint=info.sniffed&&info.sniffed.mime==="video/mp4"
+    ?" الحاوية MP4 ولكن الكوديك الداخلي يمكن يكون HEVC/H.265 اللي WebView ما كيدعموش — صوّر/حوّل الفيديو لـH.264 ولا جرّب فيديو آخر."
+    :" هاد الحاوية/الكوديك يمكن ما مدعومش في هاد الهاتف — جرّب MP4 بـH.264.";
+  status.textContent="⚠️ ما قدرناش نقراو هاد الفيديو في المعاينة من بعد "+previewAttemptList.length+
+    " بدائل. الملف: "+(info.name||"؟")+" • "+fmtSize(info.size)+" • النوع المعلن: "+
+    (info.type||"خاوي")+" • "+cont+"."+codecHint;
+  toast("ما تقراش الفيديو في المعاينة ⚠️");
+}
+function retryPreview(why){
+  const v=$("preview");
+  if(!mainVideoFile||previewReady&&v.videoWidth)return;
+  if(previewAttemptIdx+1>=previewAttemptList.length){previewFailFinal();return}
+  const gen=++previewGen;
+  applyPreviewAttempt(previewAttemptIdx+1,gen);
 }
 let mainVideoOrig=null;
 async function primePreview(v,gen){
@@ -1021,21 +1105,20 @@ async function primePreview(v,gen){
     await showPreviewFrame(v,gen);v.muted=false;
   }catch(e){v.muted=false;try{await showPreviewFrame(v,gen)}catch(_){}}
 }
-function setMainVideo(file,save=true){
+function assetVideoFile(a){let bf=a.blob;
+  try{if(!bf.name||genericType(bf.type))bf=new File([bf],a.name||"فيديو.mp4",{type:a.mime||bf.type||"video/mp4"})}catch(e){}
+  return bf}
+async function setMainVideo(file,save=true){
   if(!file)return;
   mainVideoOrig=file;
-  mainVideoFile=typedBlob(file,"video");window.__rfpMainVideo=mainVideoFile;
-  previewRetry=0;previewReady=false;
+  previewRetry=0;previewReady=false;previewAttemptIdx=0;previewAttemptList=[];
   const gen=++previewGen;
-  const oldURL=mainVideoURL;
-  mainVideoURL=URL.createObjectURL(mainVideoFile);
   const v=$("preview");
   $("previewPoster").style.display="none";$("previewPoster").removeAttribute("src");
   v.style.opacity="";v.muted=false;
   v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
   v.controls=true;v.preload="auto";
-  v.src=mainVideoURL;v.load();
-  if(oldURL)setTimeout(()=>URL.revokeObjectURL(oldURL),4000);
+  $("previewStatus").textContent="⏳ كنعرف نوع الفيديو وكنجهز المعاينة…";
   ensureProject();
   const vt=current.tracks[0];
   if(vt){vt.hidden=false;vt.muted=false; /* استيراد جديد كيبان وكيتصنت، ولو تخفى قبل */
@@ -1046,8 +1129,23 @@ function setMainVideo(file,save=true){
       mv.label="🎞️ "+(file.name||"فيديو رئيسي");delete mv._trimmed;mv.trimStart=0;mv.start=0;
     }
     saveProjects();loadTimeline();}
-  primePreview(v,gen);
-  if(save)saveAsset(file,"فيديو").catch(()=>{});
+  const sniffed=await sniffContainer(file);
+  if(gen!==previewGen)return;
+  mainVideoInfo={name:file.name||"فيديو",size:file.size,type:file.type||"",sniffed};
+  const mime=(sniffed&&sniffed.mime)||
+    (genericType(file.type)?mimeFromName(file.name,"video"):file.type);
+  mainVideoFile=new Blob([file],{type:mime});window.__rfpMainVideo=mainVideoFile;
+  previewAttemptList=previewAttempts(file,mainVideoInfo);
+  await applyPreviewAttempt(0,gen);
+  if(save){
+    /* كنحفظو الأصل بالنوع الصحيح (وامتداد إلا نقص) باش إعادة الفتح تخدم */
+    let name=file.name||"فيديو";
+    const ext=sniffed&&sniffed.ext;
+    if(ext&&!/\.[a-z0-9]{2,4}$/i.test(name))name=name+"."+ext;
+    let toSave;
+    try{toSave=new File([file],name,{type:mime})}catch(e){toSave=mainVideoFile;toSave.name=name}
+    saveAsset(toSave,"فيديو",mime).catch(()=>{});
+  }
 }
 $("mainVideo").onchange=e=>{const f=e.target.files[0];if(!f)return;setMainVideo(f,true);toast("تحمّل الفيديو، كنجهز المعاينة… 🎞️")};
 
@@ -1493,7 +1591,7 @@ async function openAssetsSheet(){
     document.querySelectorAll("[data-sheet-asset]").forEach(b=>b.onclick=async()=>{
       const a=list.find(x=>x.id===+b.dataset.sheetAsset);if(!a)return;
       try{
-        if(a.type==="فيديو")setMainVideo(a.blob,false);
+        if(a.type==="فيديو")setMainVideo(assetVideoFile(a),false);
         const kind=a.type==="موسيقى"?"music":a.type==="صوت"?"audio":a.type==="صورة"?"image":"effect";
         const icon=kind==="music"?"🎵":kind==="audio"?"🔊":kind==="image"?"🖼️":"✨";
         const r=addOwnTrack(icon,a.type,a.name.slice(0,48),5,{kind,assetId:a.id,volume:.85});
@@ -2040,12 +2138,12 @@ let db=null;
 function openDB(){return new Promise(res=>{const r=indexedDB.open("rfp-assets",1);
   r.onupgradeneeded=()=>r.result.createObjectStore("assets",{keyPath:"id",autoIncrement:true});
   r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()})}
-async function saveAsset(file,type){
+async function saveAsset(file,type,mime){
   if(!db)await openDB();
   if(!db)throw new Error("قاعدة الأصول ما تفتحاتش في الهاتف");
   return new Promise((res,rej)=>{
     const tx=db.transaction("assets","readwrite");
-    const req=tx.objectStore("assets").add({name:file.name||"أصل",type,blob:file,uses:0,date:Date.now()});
+    const req=tx.objectStore("assets").add({name:file.name||"أصل",type,mime:mime||file.type||"",blob:file,uses:0,date:Date.now()});
     req.onsuccess=()=>res(req.result);
     req.onerror=()=>rej(new Error("تعذر حفظ الأصل في الهاتف"));
     tx.oncomplete=()=>renderAssets();
@@ -2070,7 +2168,7 @@ function renderAssets(){
       const id=+b.dataset.use;const tx=db.transaction("assets","readwrite");const st=tx.objectStore("assets");
       const g=st.get(id);g.onsuccess=async()=>{const a=g.result;a.uses++;st.put(a);
         try{
-          if(a.type==="فيديو"){setMainVideo(a.blob,false);go("editor")}
+          if(a.type==="فيديو"){setMainVideo(assetVideoFile(a),false);go("editor")}
           const kind=(a.type==="موسيقى"?"music":a.type==="صوت"?"audio":a.type==="صورة"?"image":"effect");
           const icon=kind==="music"?"🎵":kind==="audio"?"🔊":kind==="image"?"🖼️":"✨";
           const r=addOwnTrack(icon,a.type,a.name.slice(0,48),5,{kind,assetId:a.id,volume:.85});
@@ -2089,13 +2187,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.20",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.21",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.20 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.21 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
