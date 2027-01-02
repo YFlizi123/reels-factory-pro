@@ -372,10 +372,22 @@ details.homeMore .card{border:0;box-shadow:none;margin:0;border-radius:0;border-
 .sheetOptions{gap:8px}
 .sheetOptions button{min-height:68px;border-radius:16px;background:var(--bg2)}
 @media (prefers-reduced-motion:reduce){.sheet,.card{animation:none}}
+
+/* ===== v0.1.26: إصلاحات بصرية من لقطات Appetize =====
+   صف الأدوات في التدفق (محجوزة بلاصتو، ما كيغطي لا مقاطع لا بطاقة
+   «جيب فيديو»)، المؤشر الأحمر محتوى داخل التايملاين، اللوحات فوقو،
+   والتنقل السفلي مخبي في المحرر باش ما يبانش باهت وراء الأدوات. */
+.shortcutBar{position:static;bottom:auto;z-index:auto;margin:10px 0 calc(10px + env(safe-area-inset-bottom))}
+body.in-editor{padding-bottom:env(safe-area-inset-bottom)}
+body.in-editor nav{display:none}
+.tlZone{position:relative;overflow:hidden;padding:26px 46px 8px}
+.tlPlayhead{z-index:3}
+.modal{z-index:200}
+.sheet{position:relative;z-index:201}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.25 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.26 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -503,7 +515,7 @@ details.homeMore .card{border:0;box-shadow:none;margin:0;border-radius:0;border-
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.25 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.26 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -535,6 +547,7 @@ $("themeBtn").onclick=()=>{const cur=document.documentElement.dataset.theme;appl
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id==="scr-"+b.dataset.scr));
+  document.body.classList.toggle("in-editor",b.dataset.scr==="editor");
   window.scrollTo(0,0);
 });
 function go(scr){document.querySelector('nav button[data-scr="'+scr+'"]').click()}
