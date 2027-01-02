@@ -294,10 +294,88 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
 .contextBar{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow:visible;padding:4px 2px 8px}
 .contextBar button:disabled{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
 .contextBar button[data-ctx="split"]:disabled{background:var(--bg2);color:var(--ink);border-color:var(--line)}
+
+/* ===== v0.1.25: واجهة محرر بحال Instagram Edits — ثلاث مناطق فقط =====
+   معاينة كبيرة الفوق، تايملاين مضغوط الوسط، صف أدوات واحد لتحت كيتمرر.
+   لا شبكات أزرار، لا أشرطة مكررة. العرض فقط: كل وظائف v0.1.24 باقية. */
+:root{--bg:#f7f5f0;--bg2:#eef4f7;--card:#ffffff;--ink:#17242e;--mut:#64748b;--line:#e7e2d8}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg)}
+header{padding:10px 14px}header h1{font-size:18px}
+main{padding:10px 10px 16px;max-width:680px}
+nav{padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{min-height:52px;font-size:12px;padding:6px 2px 4px}
+nav button .ic{font-size:21px;margin-bottom:1px}
+/* الرئيسية نظيفة */
+#scr-home .card{border-radius:20px;padding:18px 16px}
+#scr-home .big{min-height:72px;font-size:22px;border-radius:20px}
+details.homeMore{border:1px solid var(--line);border-radius:20px;background:var(--card);margin:0 0 14px;overflow:hidden}
+details.homeMore>summary{padding:18px 16px;font-size:17px;font-weight:900;cursor:pointer;list-style:none}
+details.homeMore .card{border:0;box-shadow:none;margin:0;border-radius:0;border-top:1px solid var(--line)}
+/* المحرر: بلا بطاقة فوق بطاقة */
+.editorShell{border:0;box-shadow:none;background:transparent;padding:0;margin:0;overflow:visible}
+.editorTop{padding:2px 2px 8px}
+.editorTop b{font-size:18px}
+.iconBtn{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.exportPill{min-height:48px;padding:10px 22px;background:#17242e;color:#fff}
+.previewWrap{border-radius:20px;background:#0b141b;margin:0}
+.editorShell video#preview{height:44vh;max-height:44vh;width:100%;border:0;border-radius:20px}
+#previewPoster{height:44vh;border-radius:20px}
+#previewStatus{margin:6px 4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* نقل مضغوط: تراجع/تشغيل/إعادة فقط في الوسط */
+.transport{background:transparent;margin:2px 0 0;padding:4px 0;gap:14px}
+.transport .histBtn{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:14px;padding:0}
+.transport #playBtn{width:60px;height:60px;font-size:30px;box-shadow:0 8px 20px rgba(245,197,66,.45)}
+.transport button{min-width:48px;min-height:48px}
+/* التايملاين الوسط مضغوط */
+.tlZone{margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 10px 8px}
+.ruler{height:32px;background:transparent;margin:0 2px 4px}
+.stripWrap{background:transparent;border:0;padding:4px 0;margin:0}
+.strip{min-height:58px;gap:6px}
+.thumb{min-height:58px;flex-basis:76px;border-radius:12px}
+.addBlue{flex-basis:52px;min-height:58px;border-radius:14px}
+.clipTools{display:none!important}
+#timelineDetails{border:0;background:transparent;margin:2px 0 0;padding:0}
+#timelineDetails>summary{padding:8px 4px;font-size:14px;color:var(--mut)}
+.tl{max-height:24vh}
+.track{min-height:46px;margin:5px 0;gap:6px}
+.track .lab{width:70px;font-size:12px}
+.clip{min-height:44px;border-radius:12px}
+.tlPlayhead{top:6px;bottom:6px}
+/* صف أدوات واحد لتحت، كيتمرر أفقياً — بحال Edits */
+.shortcutBar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));z-index:7;background:var(--card);border:1px solid var(--line);border-radius:20px;margin:10px 0 0;padding:8px 6px;box-shadow:0 10px 28px rgba(23,36,46,.10)}
+.proToolsHead{display:none!important}
+.shortcutRow{display:flex;grid-template-columns:none;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.shortcutRow::-webkit-scrollbar{display:none}
+.shortcut{flex:0 0 68px;min-height:64px;border:0;background:transparent;border-radius:16px;font-size:13px;font-weight:800;padding:8px 2px;color:var(--ink)}
+.shortcut .ic{display:block;font-size:25px;margin-bottom:3px;line-height:1.1}
+.shortcut.on{background:var(--bg2);color:var(--sky)}
+.shortcut:active{background:var(--bg2)}
+/* أدوات المقطع المختار: نفس الصف الواحد كيتبدل */
+.contextBar{display:none}
+.contextBar.on{display:flex;grid-template-columns:none;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.contextBar.on::-webkit-scrollbar{display:none}
+.contextBar button{flex:0 0 68px;min-width:68px;min-height:64px;border:0;background:transparent;border-radius:16px;font-size:13px;font-weight:800;padding:8px 2px;color:var(--ink);white-space:normal}
+.contextBar button .ic{display:block;font-size:25px;margin-bottom:3px;line-height:1.1}
+.contextBar button[data-ctx="split"]{background:var(--gold);color:#3a2a00}
+.contextBar button.danger{background:transparent;color:#b91c1c}
+.contextBar button:active{background:var(--bg2)}
+/* المتقدم ما كيبانش في الصفحة: كيتفتح في لوحة «المزيد» */
+#advancedTools{display:none}
+#modalBody #advancedTools{display:block;border:0;margin:0}
+#modalBody #advancedTools>summary{display:none}
+#modalBody #advancedTools .advIn{padding:0}
+#modalBody #advancedTools .card{box-shadow:none}
+/* لوحات كتطلع من لتحت نظيفة، والكتابة مثبتة الفوق فوق الكلافيي */
+.sheet{border-radius:24px 24px 0 0;animation:sheetUp .28s cubic-bezier(.32,.72,.24,1)}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.modal.topSheet .sheet{animation:none;border-radius:20px}
+.sheetOptions{gap:8px}
+.sheetOptions button{min-height:68px;border-radius:16px;background:var(--bg2)}
+@media (prefers-reduced-motion:reduce){.sheet,.card{animation:none}}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.24 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.25 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -425,7 +503,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.24 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.25 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -709,36 +787,40 @@ function splitCutTime(c){const v=$("preview"),start=+c.start||0;
   if(!(off>0.2&&off<(c.sec||0)-0.2))off=(c.sec||2)/2;
   return Math.round((start+off)*10)/10}
 function renderContextBar(){
-  /* v0.1.23: شريط الأدوات الاحترافية باين دائماً في المحرر — ما خاصش
-     تضغط على شريط/مقطع عادي أولاً عاد يبان. بلا مقطع مختار الأزرار
-     كتبقى باينة ولكن معطلة (disabled) مع تلميح واضح، والاختصارات
-     العادية كتبقى باينة حتى هي (ما كتتخباش). */
+  /* v0.1.25 Edits: صف واحد لتحت. بلا اختيار = أدوات عامة (shortcutRow)،
+     ملي كتختار مقطع كيتبدل نفس الصف لأدوات المقطع مع زر رجوع. */
   const bar=$("contextBar"),row=$("shortcutRow");if(!bar)return;
-  if(row)row.style.display="";
-  bar.classList.add("on");
   const sel=selClipObj(),has=!!(sel&&sel.clip),c=has?sel.clip:null;
-  const hint=$("proToolsHint");
-  if(hint)hint.textContent=has?("المقطع المختار: "+(c.label||"مقطع")):"اختار مقطع باش تخدم الأدوات";
-  const dis=has?"":" disabled";
+  if(row)row.style.display=has?"none":"";
+  bar.classList.toggle("on",has);
+  if(!has){bar.innerHTML="";return}
   bar.innerHTML=
-   '<button data-ctx="split"'+dis+'><span class="ic">✂️</span><span id="ctxSplitLab">تقسيم هنا'+(has?" "+fmtT(splitCutTime(c)):"")+'</span></button>'+
-   '<button data-ctx="trim"'+dis+'><span class="ic">↔️</span>قصّ</button>'+
-   '<button data-ctx="earlier"'+dis+'><span class="ic">⬅️</span>قدّم</button>'+
-   '<button data-ctx="later"'+dis+'><span class="ic">➡️</span>أخّر</button>'+
-   '<button data-ctx="speed"'+dis+'><span class="ic">⏩</span>سرعة'+(has?" "+(c.speed||1)+"x":"")+'</button>'+
-   '<button data-ctx="volume"'+dis+'><span class="ic">🔊</span>صوت</button>'+
-   '<button data-ctx="dup"'+dis+'><span class="ic">⧉</span>تكرار</button>'+
-   '<button data-ctx="del" class="danger"'+dis+'><span class="ic">🗑️</span>حذف</button>'+
-   '<button data-ctx="undo"><span class="ic">↩️</span>تراجع</button>'+
-   '<button data-ctx="more"><span class="ic">🛠️</span>المزيد</button>';
+   '<button data-ctx="back"><span class="ic">↩️</span>رجوع</button>'+
+   '<button data-ctx="split"><span class="ic">✂️</span><span id="ctxSplitLab">تقسيم '+fmtT(splitCutTime(c))+'</span></button>'+
+   '<button data-ctx="trim"><span class="ic">↔️</span>قصّ</button>'+
+   '<button data-ctx="speed"><span class="ic">⏩</span>سرعة '+(c.speed||1)+'x</button>'+
+   '<button data-ctx="volume"><span class="ic">🔊</span>صوت</button>'+
+   '<button data-ctx="earlier"><span class="ic">⬅️</span>قدّم</button>'+
+   '<button data-ctx="later"><span class="ic">➡️</span>أخّر</button>'+
+   '<button data-ctx="dup"><span class="ic">⧉</span>تكرار</button>'+
+   '<button data-ctx="del" class="danger"><span class="ic">🗑️</span>حذف</button>';
   bar.querySelectorAll("[data-ctx]").forEach(b=>b.onclick=()=>contextAction(b.dataset.ctx));
+}
+function openMoreSheet(){
+  /* v0.1.25: المتقدم كامل (محرك/طبقات/تحريك/خصائص/تصدير مفصّل) في لوحة المزيد */
+  openModal("🛠️ المزيد","<div id='moreHost'></div>");
+  const d=$("advancedTools"),host=$("moreHost");
+  if(d&&host){d.open=true;host.appendChild(d)}
+}
+function restoreAdvanced(){
+  const d=$("advancedTools"),scr=$("scr-editor");
+  if(d&&scr&&d.parentElement!==scr)scr.appendChild(d);
 }
 function contextAction(act){
   const sel=selClipObj();
   if(act==="back"){selClip=null;loadTimeline();return}
   if(act==="undo"){$("undoBtn").click();return}
-  if(act==="more"){const d=$("advancedTools");if(d){d.open=true;
-    setTimeout(()=>d.scrollIntoView({behavior:"smooth",block:"start"}),60)}return}
+  if(act==="more"){openMoreSheet();return}
   if(!sel||!sel.clip)return toast("اختار مقطع أولاً");
   const[ti,ci]=selClip,c=sel.clip,clips=sel.tr.clips;
   if(act==="earlier"||act==="later"){
@@ -974,7 +1056,7 @@ $("playBtn").onclick=async()=>{const v=$("preview");
     if(m){try{await playClipAudio(m);toast("كتشغل الموسيقى ديال التايملاين 🎵")}catch(e){toast(e.message)}}
     else toast("جيب فيديو من 📁 ملفات أولاً")}};
 $("edHome").onclick=()=>go("home");
-$("edExport").onclick=()=>{const d=$("advancedTools");if(d)d.open=true;$("mp4ExportBtn").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("mp4ExportBtn").click(),450)};
+$("edExport").onclick=()=>{openMoreSheet();setTimeout(()=>{const b=$("mp4ExportBtn");if(b){b.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>b.click(),450)}},120)};
 $("prevBtn").onclick=()=>{const v=$("preview");v.currentTime=0;previewClipIdx=0;syncPlayhead()};
 /* v0.1.24: ⏭️ كيرمي استثناء إلا المدة ما معروفاش (NaN/Infinity) — دابا كيتحقق قبل */
 $("nextBtn").onclick=()=>{const v=$("preview");if(isFinite(v.duration)&&v.duration>0)v.currentTime=Math.max(0,v.duration-0.1);syncPlayhead()};
@@ -1523,6 +1605,10 @@ const SHORTCUTS=[
    ["✨ مؤثر حركة","Zoom / Flash / نبض","effects"]]},
  {id:"keyframes",icon:"◆",name:"نقاط الحركة",track:3,options:[
    ["◆ نقاط الحركة Keyframes","زوم داخل/خارج + تحريك العنصر","keyframes"]]},
+ {id:"voice",icon:"🎙️",name:"صوت",track:4,options:[
+   ["🎙️ تعليق صوتي بالذكاء","نص إلى صوت بمفتاح قسم الصوت","ai"],
+   ["📂 استورد تسجيل صوتي","من هاتفك","importAudio"],
+   ["🔉 خفض الموسيقى تحت الصوت","Auto-ducking","own"]]},
  {id:"video",icon:"🎞️",name:"فيديو",track:0,options:[
    ["📂 استورد فيديو","من المعرض","importVideo"],
    ["🤖 ولّد فيديو","بالذكاء الاصطناعي","ai"]]}
@@ -2108,8 +2194,24 @@ function openShortcut(sc){
   document.querySelectorAll("[data-scopt]").forEach(b=>b.onclick=()=>{
     const o=sc.options[+b.dataset.scopt];shortcutAction(sc,o[2],o[0])});
 }
-$("shortcutRow").innerHTML=SHORTCUTS.map(sc=>'<button class="shortcut" data-sc="'+sc.id+'"><span class="ic">'+sc.icon+'</span>'+sc.name+'</button>').join("");
-document.querySelectorAll(".shortcut").forEach(b=>b.onclick=()=>openShortcut(SHORTCUTS.find(x=>x.id===b.dataset.sc)));
+const EDITS_ORDER=["video","text","caption","music","voice","effects","cut","generate","files","animate","keyframes"];
+$("shortcutRow").innerHTML=EDITS_ORDER.map(id=>SHORTCUTS.find(x=>x.id===id)).filter(Boolean)
+ .map(sc=>'<button class="shortcut" data-sc="'+sc.id+'"><span class="ic">'+sc.icon+'</span>'+sc.name+'</button>').join("")
+ +'<button class="shortcut" data-sc="more"><span class="ic">🛠️</span>المزيد</button>';
+document.querySelectorAll(".shortcut").forEach(b=>b.onclick=()=>{
+  if(b.dataset.sc==="more"){openMoreSheet();return}
+  openShortcut(SHORTCUTS.find(x=>x.id===b.dataset.sc))});
+/* v0.1.25: الرئيسية نظيفة — مشروع جديد + مشاريعي، والباقي مجمع في «أفكار وقوالب» */
+(function(){const home=$("scr-home");if(!home)return;
+  const cards=[...home.querySelectorAll(":scope > .card")];if(cards.length<3)return;
+  const det=document.createElement("details");det.className="homeMore";
+  det.innerHTML="<summary>💡 أفكار وقوالب واقتراحات</summary>";
+  const projectsCard=cards[cards.length-1];
+  cards.slice(1,-1).forEach(c=>det.appendChild(c));
+  home.insertBefore(det,projectsCard);
+  const sum=$("timelineDetails")&&$("timelineDetails").querySelector("summary");
+  if(sum)sum.textContent="⬇️ المسارات";
+})();
 
 /* خصائص مجمعة كتنبسط */
 const groups=[
@@ -2159,13 +2261,13 @@ const HELP={
 "متعدد الكاميرات":"تبديل بين زوايا كاميرات، وبروكسي للمعاينة الخفيفة."};
 let modalHistoryPushed=false,suppressPopOnce=false;
 function sheetHasTextInput(html){return /<textarea[\s>]/i.test(html)||/<input(?![^>]*type\s*=\s*['"]?(range|file|checkbox|radio|hidden|color|button|submit)\b)/i.test(html)}
-function openModal(title,html){$("modalTitle").textContent=title;$("modalBody").innerHTML=html;
+function openModal(title,html){restoreAdvanced();$("modalTitle").textContent=title;$("modalBody").innerHTML=html;
   /* v0.1.19: أي لوحة فيها كتابة كتفتح مثبتة في الأعلى (52vh) قبل ما يطلع الكلافيي */
   $("modal").classList.toggle("topSheet",sheetHasTextInput(html));
   const wasOn=$("modal").classList.contains("on");$("modal").classList.add("on");
   $("modalBody").scrollTop=0;
   if(!wasOn){try{history.pushState({rfpModal:1},"");modalHistoryPushed=true}catch(e){}}}
-function closeModal(fromPop){if(!$("modal").classList.contains("on"))return;
+function closeModal(fromPop){if(!$("modal").classList.contains("on"))return;restoreAdvanced();
   $("modal").classList.remove("on");$("modal").classList.remove("topSheet");
   /* v0.1.24: السلايدرات ديال Keyframes كانو كيخليو transform/opacity على المعاينة من بعد السد بلا تطبيق */
   if(typeof kfResetLive==="function")kfResetLive();
@@ -2879,7 +2981,7 @@ $("mp4ExportBtn").onclick=async()=>{
     $("exportPreview").ondurationchange=()=>showInfo($("exportPreview").duration);
     saveAsset(file,"فيديو").catch(()=>{});
     clearInterval(watchdog);exporting=false;overlay.style.display="none";
-    const adv=$("advancedTools");if(adv)adv.open=true;
+    openMoreSheet();
     $("exportResult").scrollIntoView({behavior:"smooth",block:"center"});
     toast("تصدّر الفيديو بنجاح 🎬✅");
   }catch(e){
@@ -3020,7 +3122,7 @@ $("geminiLayersBtn").onclick=async()=>{
 animSel("layerTitle");
 /* فتح الميزة من المجموعة كيمرر لقسم التحريك */
 document.querySelectorAll("[data-feat]").forEach(b=>{if(b.dataset.feat.startsWith("فصل الطبقات عبر")){
- b.onclick=()=>{const d=$("advancedTools");if(d)d.open=true;setTimeout(()=>{$("animStage").scrollIntoView({behavior:"smooth",block:"center"});previewAnim()},80)}}});
+ b.onclick=()=>{openMoreSheet();setTimeout(()=>{$("animStage").scrollIntoView({behavior:"smooth",block:"center"});previewAnim()},120)}}});
 
 /* الإعدادات */
 $("channelName").value=store.get("channel","أخبار السوق");
