@@ -230,10 +230,18 @@ details.advanced .advIn{padding:0 10px 10px}
 .track[data-revealed="1"]{outline:3px solid var(--ok);border-radius:14px}
 .clip.musicClip{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
 .clip .durLab{white-space:nowrap}
+/* v0.1.18: لوحة فوق الكلافيي في كل الأجهزة (Pixel/Android13 + Samsung) */
+:root{--vv-top:0px}
+.modal{top:var(--vv-top);bottom:auto;height:var(--vvh);padding:0}
+.sheet{max-height:calc(var(--vvh) - env(safe-area-inset-bottom) - 10px);margin-bottom:env(safe-area-inset-bottom);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+body.kb-open .modal{align-items:flex-start;padding-top:6px}
+body.kb-open .sheet{max-height:calc(var(--vvh) - 12px);margin-bottom:6px;border-radius:20px}
+#modalBody{scroll-padding-top:12px;scroll-padding-bottom:92px}
+#modalBody>button.btn.sky,#modalBody>button.big{bottom:8px}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.17 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.18 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -353,7 +361,7 @@ details.advanced .advIn{padding:0 10px 10px}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.17 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.18 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -1690,25 +1698,57 @@ function closeModal(fromPop){if(!$("modal").classList.contains("on"))return;
   else modalHistoryPushed=false}
 window.addEventListener("popstate",()=>{if(suppressPopOnce){suppressPopOnce=false;return}
   if($("modal").classList.contains("on"))closeModal(true)});
-/* الكلافيي في Android WebView: اللوحة كتصغار مع visualViewport وكتبقى فوق الكلافيي */
-function syncVisualViewport(){
-  const vv=window.visualViewport;
-  const h=vv?vv.height:window.innerHeight;
-  document.documentElement.style.setProperty("--vvh",h+"px");
-  document.body.classList.toggle("kb-open",!!vv&&h<window.innerHeight-120);
+/* الكلافيي في Android WebView — v0.1.18 قوي عبر الأجهزة:
+   1) visualViewport height/offsetTop (Samsung + Pixel ملي كيعلن)
+   2) innerHeight كينكمش (adjustResize)
+   3) إلا ما بان حتى انكماش والخانة مركزة في جهاز لمسي (Pixel/Android13
+      كيغطي الكلافيي بلا ما يعلن) كنقدرو الكلافيي ~46% واللوحة كتطلع للفوق */
+let kbBaseline=0,kbEstimated=false,kbPollTimers=[];
+function kbFocusedInput(){const a=document.activeElement;
+  return a&&a.matches&&a.matches("input,textarea,select")?a:null}
+function kbIsTouch(){try{return window.matchMedia&&matchMedia("(pointer:coarse)").matches}catch(e){}
+  return "ontouchstart" in window}
+function syncVisualViewport(forceEstimate){
+  const vv=window.visualViewport,layoutH=window.innerHeight||0,focused=kbFocusedInput();
+  if(layoutH>kbBaseline&&!focused)kbBaseline=layoutH;
+  if(!kbBaseline)kbBaseline=layoutH;
+  let visH=vv&&vv.height?vv.height:layoutH;
+  let visTop=vv&&vv.offsetTop?vv.offsetTop:0;
+  if(layoutH&&layoutH<visH)visH=layoutH;
+  const shrunk=kbBaseline&&visH<kbBaseline-100;
+  if(focused&&!shrunk&&forceEstimate&&kbIsTouch()){
+    visH=Math.round(kbBaseline*0.54);visTop=0;kbEstimated=true;
+  }else if(shrunk){kbEstimated=false}
+  if(!focused&&!shrunk){visH=layoutH||visH;visTop=0;kbEstimated=false}
+  const kbOpen=!!(shrunk||kbEstimated);
+  document.documentElement.style.setProperty("--vvh",visH+"px");
+  document.documentElement.style.setProperty("--vv-top",visTop+"px");
+  document.body.classList.toggle("kb-open",kbOpen);
+  document.body.dataset.kbEstimated=kbEstimated?"1":"0";
+  return{visH,visTop,kbOpen,estimated:kbEstimated,baseline:kbBaseline};
 }
-if(window.visualViewport){visualViewport.addEventListener("resize",syncVisualViewport);
-  visualViewport.addEventListener("scroll",syncVisualViewport)}
-window.addEventListener("resize",syncVisualViewport);syncVisualViewport();
+function kbScrollFieldIntoSheet(el){
+  const body=$("modalBody");if(!body||!el||!body.contains(el))return;
+  try{const r=el.getBoundingClientRect(),b=body.getBoundingClientRect();body.scrollTop=Math.max(0,body.scrollTop+(r.top-b.top)-14)}catch(e){}
+}
+function kbPoll(forceAtEnd){
+  kbPollTimers.forEach(clearTimeout);kbPollTimers=[];
+  [0,120,300,550,900].forEach((ms,i)=>{
+    kbPollTimers.push(setTimeout(()=>{
+      const st=syncVisualViewport(forceAtEnd&&ms>=550);
+      const el=kbFocusedInput();if(el&&(st.kbOpen||ms>=300))kbScrollFieldIntoSheet(el);
+    },ms))});
+}
+if(window.visualViewport){visualViewport.addEventListener("resize",()=>syncVisualViewport(kbEstimated));
+  visualViewport.addEventListener("scroll",()=>syncVisualViewport(kbEstimated))}
+window.addEventListener("resize",()=>syncVisualViewport(kbEstimated));
+window.addEventListener("orientationchange",()=>{kbBaseline=0;setTimeout(()=>syncVisualViewport(false),300)});
+syncVisualViewport(false);
 document.addEventListener("focusin",e=>{
-  if(e.target.matches&&e.target.matches("input,textarea,select")){
-    syncVisualViewport();
-    setTimeout(()=>{syncVisualViewport();
-      try{e.target.scrollIntoView({block:"center",behavior:"smooth"})}catch(_){}
-      const apply=document.querySelector("#modalBody>button.btn.sky,#modalBody>button.big");
-      if(apply)setTimeout(()=>{try{apply.scrollIntoView({block:"end",behavior:"smooth"})}catch(_){}},180);
-    },320)}});
-document.addEventListener("focusout",()=>setTimeout(syncVisualViewport,250));
+  if(e.target.matches&&e.target.matches("input,textarea,select"))kbPoll(true)});
+document.addEventListener("focusout",()=>setTimeout(()=>{
+  if(!kbFocusedInput()){kbEstimated=false;syncVisualViewport(false)}},250));
+window.__rfpKb={sync:syncVisualViewport,state:()=>syncVisualViewport(kbEstimated)};
 $("modalClose").onclick=closeModal;
 $("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 function showHelp(t){openModal("؟ "+t,"<p>"+esc(HELP[t]||"ميزة كتساعدك تصنع الفيديو بسرعة وبجودة.")+"</p><button class='btn sky' onclick='closeModal()' style='width:100%'>فهمت ✅</button>")}
@@ -1983,13 +2023,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.17",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.18",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.17 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.18 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
