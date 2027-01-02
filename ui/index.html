@@ -252,10 +252,44 @@ body.kb-open .sheet{max-height:calc(var(--vvh) - 12px);margin-bottom:6px;border-
 .modal.topSheet #modalBody>button.btn.sky,.modal.topSheet #modalBody>button.big{position:sticky;bottom:0;min-height:56px;z-index:3}
 body.kb-open .modal.topSheet{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 8px)}
 body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;border-radius:20px}
+
+/* v0.1.20: مناطق واضحة بلا تداخل + مؤشر تقسيم باين + مسارات مرتبة
+   (شكاية صاحب المشروع من صورة هاتفو: أيقونات ضيقة/ما مرتباش، مؤشر
+   التقطيع ما كيبانش فين غادي يقطع، مسارات خاوية مكدسة) */
+.editorShell{padding:12px 12px 0}
+.previewWrap{margin-bottom:8px}
+.transport{margin:4px 0 8px;padding:6px 0;background:var(--bg2);border-radius:16px}
+.tlZone{position:relative;margin-top:10px}
+.ruler{height:46px;margin:0 2px 6px;background:var(--bg2);border-radius:12px;border-bottom:0}
+.ruler span{top:4px;font-weight:800}
+.stripWrap{margin:0 0 10px;padding:12px;border:1px solid var(--line)}
+.strip{min-height:72px;gap:8px}
+.thumb{min-height:72px;align-items:flex-end}
+.thumbName{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-end:52px}
+.thumb .durLab{position:absolute;bottom:5px;inset-inline-end:26px;margin:0}
+.clipTools{margin:0 0 10px;gap:8px;padding:0}
+#timelineDetails{margin:0 0 4px;border:1px solid var(--line);border-radius:16px;padding:4px 8px 8px;background:var(--bg2)}
+#timelineDetails>summary{padding:10px 4px;font-size:15px}
+.tl{max-height:34vh;padding:2px}
+.track{min-height:60px;margin:8px 0;gap:8px;align-items:stretch}
+.track .lab{width:104px;justify-content:center;font-size:13px}
+.clip{min-height:56px}
+.clipName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.shortcutBar{margin-top:12px;padding-top:8px;border-top:2px solid var(--line)}
+/* شريط أدوات المقطع: شبكة كتلف، كل الأسماء باينة بلا قص أفقي */
+.contextBar.on{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow:visible;padding:4px 2px 8px}
+.contextBar button{min-width:0;min-height:64px;font-size:13px;line-height:1.3;padding:7px 2px;white-space:normal;overflow:visible}
+.contextBar button .ic{font-size:20px;margin-bottom:2px}
+.contextBar button[data-ctx="split"]{background:var(--gold);color:#3a2a00;border-color:var(--gold2)}
+/* مؤشر المؤشر/التقسيم: خط عمودي أحمر عبر المسطرة والشريط والمسارات */
+.tlPlayhead{position:absolute;top:0;bottom:0;width:3px;margin-inline-start:-1px;background:#e11d48;box-shadow:0 0 0 1px #fff8,0 0 10px #e11d4888;pointer-events:none;z-index:30}
+.tlPlayhead .phMark{position:absolute;top:-4px;right:50%;transform:translateX(50%);background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005}
+.splitLine{position:absolute;top:0;bottom:0;width:3px;background:#e11d48;box-shadow:0 0 0 1px #fff9;pointer-events:none;z-index:4}
+.splitLine:before{content:"✂️";position:absolute;top:1px;right:50%;transform:translateX(50%);font-size:14px;background:#fff;border-radius:50%;padding:0 2px;line-height:1.3}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.19 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.20 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -302,10 +336,11 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <p class="small" id="previewStatus">اضغط 📁 ملفات لتحت واختار «فيديو من هاتفي» وغادي يبان هنا.</p>
     <input type="file" id="mainVideo" accept="video/*,.mp4,.mov,.webm,.mkv" style="display:none">
     <div class="transport"><button id="undoBtn" class="histBtn" title="تراجع">↩️ تراجع</button><button id="prevBtn" title="البداية">⏮️</button><button id="playBtn" title="تشغيل">▶️</button><button id="nextBtn" title="النهاية">⏭️</button><button id="redoBtn" class="histBtn" title="إعادة">إعادة ↪️</button></div>
+    <div class="tlZone" id="tlZone"><div class="tlPlayhead" id="tlPlayhead" style="right:0%"><span class="phMark" id="phMark">✂️ 0:00</span></div>
     <div class="ruler" id="ruler"></div>
     <div class="stripWrap"><div class="playhead" id="playhead" style="right:10px"></div><div class="strip" id="strip"></div></div>
     <div class="clipTools"><button class="btn" id="dupClipBtn">⧉ تكرار</button><button class="btn" id="delClipBtn">🗑️ حذف</button><button class="btn" id="addTrackBtn">＋ مسار</button></div>
-    <details open id="timelineDetails"><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات لتحت التايملاين — كل خاصية/حركة في مسارها بأيقونتها:</summary><div class="tl" id="timeline"></div></details><div class="shortcutBar"><div class="contextBar" id="contextBar" aria-label="أدوات المقطع المختار"></div><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
+    <details open id="timelineDetails"><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات — كل خاصية في مسارها بأيقونتها (الخاوية مخبية):</summary><div class="tl" id="timeline"></div></details></div><div class="shortcutBar"><div class="contextBar" id="contextBar" aria-label="أدوات المقطع المختار"></div><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
   </div>
 
   <details class="advanced" id="advancedTools"><summary>🛠️ أدوات متقدمة — فصل طبقات، تحريك، خصائص، تصدير مفصّل</summary><div class="advIn">
@@ -375,7 +410,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.19 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.20 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -625,6 +660,10 @@ function exportTimelinePlan(){
 }
 function selClipObj(){if(!selClip||!current)return null;
   const tr=current.tracks[selClip[0]];return tr?{tr,clip:tr.clips[selClip[1]]}:null}
+function splitCutTime(c){const v=$("preview"),start=+c.start||0;
+  let off=(v&&isFinite(v.currentTime))?v.currentTime-(+c.trimStart||0):NaN;
+  if(!(off>0.2&&off<(c.sec||0)-0.2))off=(c.sec||2)/2;
+  return Math.round((start+off)*10)/10}
 function renderContextBar(){
   const bar=$("contextBar"),row=$("shortcutRow");if(!bar||!row)return;
   const sel=selClipObj();
@@ -633,7 +672,7 @@ function renderContextBar(){
   const c=sel.clip;
   bar.innerHTML=
    '<button data-ctx="back"><span class="ic">⬅️</span>رجوع</button>'+
-   '<button data-ctx="split"><span class="ic">✂️</span>تقسيم</button>'+
+   '<button data-ctx="split"><span class="ic">✂️</span><span id="ctxSplitLab">تقسيم هنا '+fmtT(splitCutTime(c))+'</span></button>'+
    '<button data-ctx="earlier"><span class="ic">⬅️</span>قدّم</button>'+
    '<button data-ctx="later"><span class="ic">➡️</span>أخّر</button>'+
    '<button data-ctx="speed"><span class="ic">⏩</span>سرعة '+(c.speed||1)+'x</button>'+
@@ -672,10 +711,8 @@ function contextAction(act){
       toast("تطبق صوت المقطع: "+Math.round(c.volume*100)+"% 🔊")};
     return}
   if(act==="split"){
-    const v=$("preview"),start=+c.start||0;
-    let off=(v&&isFinite(v.currentTime))?v.currentTime-start:NaN;
-    if(!(off>0.2&&off<(c.sec||0)-0.2))off=(c.sec||2)/2;
-    off=Math.round(off*10)/10;
+    const start=+c.start||0;
+    const off=Math.round((splitCutTime(c)-start)*10)/10;
     const second={...c,sec:Math.max(0.5,Math.round(((c.sec||2)-off)*10)/10),
       start:Math.round((start+off)*10)/10,trimStart:Math.round(((+c.trimStart||0)+off)*10)/10,_new:true};
     c.sec=Math.max(0.5,off);
@@ -790,7 +827,9 @@ function seekPreviewToTrim(clip){
 }
 function loadTimeline(){
   ensureProject();
-  const order=current.tracks.map((tr,ti)=>({tr,ti})).sort((a,b)=>(b.tr.applied?1:0)-(a.tr.applied?1:0));
+  const order=current.tracks.map((tr,ti)=>({tr,ti}))
+    .filter(({tr,ti})=>ti===0||tr.clips.length||tr.own)
+    .sort((a,b)=>(b.tr.applied?1:0)-(a.tr.applied?1:0));
   $("timeline").innerHTML=order.map(({tr,ti})=>'<div class="track'+(tr.applied?" applied":"")+(tr.hidden?" isHidden":"")+(tr.muted?" isMuted":"")+'" data-track="'+ti+'">'+
     '<span class="lab">'+esc(tr.name)+'<span class="trackToggles">'+
     '<button data-track-hide="'+ti+'" title="إخفاء/إظهار المسار">'+(tr.hidden?"🙈":"👁️")+'</button>'+
@@ -804,7 +843,8 @@ function loadTimeline(){
       (isSel?'<span class="trimHandle hStart" data-trim="start" title="جرّ لقص البداية">◀</span>':"")+
       (vOrder?'<span class="orderLab" data-order="'+vOrder+'">'+vOrder+'</span>':"")+
       ((c.kind==="music"||c.kind==="sfx"||c.kind==="audio"||c.kind==="voice")?'<span class="playMark">▶</span>':"")+
-      esc(c.label)+'<span class="durLab">· '+(c.sec||1)+'ث</span>'+
+      '<span class="clipName">'+esc(c.label)+'</span><span class="durLab">· '+(c.sec||1)+'ث</span>'+
+      (isSel?'<span class="splitLine" data-split-line style="right:50%"></span>':"")+
       (isSel?'<span class="trimHandle hEnd" data-trim="end" title="جرّ لقص النهاية">▶</span>':"")+'</span>'}).join("")
       :'<span class="trackEmpty">خاوي — زيد من الاختصارات لتحت 👇</span>')+
     '<button class="btn" data-addclip="'+ti+'" title="زيد مقطع">＋</button></div>').join("");
@@ -840,7 +880,7 @@ function setPreviewCaption(text){
 }
 $("dupClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أولاً");const[ti,ci]=selClip;current.tracks[ti].clips.splice(ci+1,0,{...current.tracks[ti].clips[ci]});saveProjects();loadTimeline()};
 $("delClipBtn").onclick=()=>{if(!selClip)return toast("اختار مقطع أولاً");current.tracks[selClip[0]].clips.splice(selClip[1],1);selClip=null;saveProjects();loadTimeline()};
-$("addTrackBtn").onclick=()=>{ensureProject();current.tracks.forEach(tr=>tr.applied=false);const n=current.tracks.filter(t=>t.name.includes("مسار جديد")).length+1;current.tracks.push({name:"🎚️ مسار جديد "+n,cls:"t"+(1+current.tracks.length%5),applied:true,clips:[]});saveProjects();loadTimeline();const det=$("timelineDetails");if(det)det.open=true;const el=document.querySelector('[data-track="'+(current.tracks.length-1)+'"]');if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),60);toast("تزاد مسار جديد خاوي 🎚️ — زيد فيه مقاطع بـ＋")};
+$("addTrackBtn").onclick=()=>{ensureProject();current.tracks.forEach(tr=>tr.applied=false);const n=current.tracks.filter(t=>t.name.includes("مسار جديد")).length+1;current.tracks.push({name:"🎚️ مسار جديد "+n,cls:"t"+(1+current.tracks.length%5),applied:true,own:true,clips:[]});saveProjects();loadTimeline();const det=$("timelineDetails");if(det)det.open=true;const el=document.querySelector('[data-track="'+(current.tracks.length-1)+'"]');if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),60);toast("تزاد مسار جديد خاوي 🎚️ — زيد فيه مقاطع بـ＋")};
 $("undoBtn").onclick=()=>{if(!undoStack.length)return toast("ما كاين حتى حاجة للتراجع ↩️");
   redoStack.push(snapshotProject());restoreSnapshot(undoStack.pop(),"تراجعنا خطوة ↩️")};
 $("redoBtn").onclick=()=>{if(!redoStack.length)return toast("ما كاين حتى حاجة للإعادة ↪️");
@@ -1022,7 +1062,8 @@ function renderStrip(){
     return '<div class="thumb'+(isSel?" sel":"")+'" data-strip="'+i+'" style="flex:0 0 '+Math.max(96,Math.round((c.sec||1)*PX_PER_SEC))+'px;'+(poster?'background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.45)),url('+poster+')':"")+'">'+
     (isSel?'<span class="trimHandle hStart" data-trim="start" title="جرّ لقص البداية">◀</span>':"")+
     '<span class="orderLab" data-order="'+(i+1)+'">'+(i+1)+'</span>'+
-    esc(c.label)+'<span class="durLab">· '+(c.sec||1)+'ث</span>'+
+    '<span class="thumbName">'+esc(c.label)+'</span><span class="durLab">· '+(c.sec||1)+'ث</span>'+
+    (isSel?'<span class="splitLine" data-split-line style="right:50%"></span>':"")+
     (isSel?'<span class="trimHandle hEnd" data-trim="end" title="جرّ لقص النهاية">▶</span>':"")+'</div>'}).join("")
     :'<div class="thumb" id="stripEmpty">📁 جيب فيديو من ملفات</div>')+'<button class="addBlue" id="stripAdd" title="زيد مقطع">＋</button>';
   document.querySelectorAll("[data-strip]").forEach(el=>{
@@ -1039,6 +1080,14 @@ function renderStrip(){
 function syncPlayhead(){const v=$("preview");const d=v.duration||0;const pct=d?Math.min(1,v.currentTime/d):0;
   $("playhead").style.right="calc(10px + "+(pct*88)+"%)";
   const rh=$("rulerHead");if(rh)rh.style.right=(pct*100)+"%";
+  const tl=$("tlPlayhead");if(tl)tl.style.right=(pct*100)+"%";
+  const pm=$("phMark");if(pm)pm.textContent="✂️ "+fmtT(v.currentTime||0);
+  const sel=selClipObj();
+  if(sel&&sel.clip){const c=sel.clip;
+    const off=(v&&isFinite(v.currentTime))?v.currentTime-(+c.trimStart||0):(c.sec||2)/2;
+    const sp=Math.max(0,Math.min(100,off/Math.max(.1,c.sec||1)*100));
+    document.querySelectorAll("[data-split-line]").forEach(el=>el.style.right=sp+"%");
+    const lab=$("ctxSplitLab");if(lab)lab.textContent="تقسيم هنا "+fmtT(splitCutTime(c));}
   $("playBtn").textContent=v.paused?"▶️":"⏸️";}
 (function(){const ruler=$("ruler");if(!ruler)return;let scrubbing=false;
   const seek=ev=>{const v=$("preview");if(!v.duration||!isFinite(v.duration))return;
@@ -2040,13 +2089,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.19",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.20",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.19 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.20 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
