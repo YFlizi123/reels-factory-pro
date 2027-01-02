@@ -373,7 +373,7 @@ details.homeMore .card{border:0;box-shadow:none;margin:0;border-radius:0;border-
 .sheetOptions button{min-height:68px;border-radius:16px;background:var(--bg2)}
 @media (prefers-reduced-motion:reduce){.sheet,.card{animation:none}}
 
-/* ===== v0.1.26: إصلاحات بصرية من لقطات Appetize =====
+/* ===== v0.1.27: إصلاحات بصرية من لقطات Appetize =====
    صف الأدوات في التدفق (محجوزة بلاصتو، ما كيغطي لا مقاطع لا بطاقة
    «جيب فيديو»)، المؤشر الأحمر محتوى داخل التايملاين، اللوحات فوقو،
    والتنقل السفلي مخبي في المحرر باش ما يبانش باهت وراء الأدوات. */
@@ -384,10 +384,37 @@ body.in-editor nav{display:none}
 .tlPlayhead{z-index:3}
 .modal{z-index:200}
 .sheet{position:relative;z-index:201}
+
+/* ===== v0.1.27: المحرر في شاشة وحدة بلا سكرول + شارة الوقت كاملة ===== */
+body.in-editor{padding-bottom:0}
+body.in-editor header{padding:6px 14px}
+body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.editorShell{display:flex;flex-direction:column;height:calc(100dvh - 104px - env(safe-area-inset-bottom));min-height:0}
+.editorTop{padding:0 2px 6px;flex:0 0 auto}
+.editorTop .iconBtn{width:44px;height:44px}
+.exportPill{min-height:44px;padding:8px 18px}
+.editorShell video#preview{height:27vh;max-height:27vh}
+#previewPoster{height:27vh}
+#previewStatus{margin:4px 4px 0;font-size:12px;flex:0 0 auto}
+.transport{padding:2px 0;margin:0;gap:10px;flex:0 0 auto}
+.transport button{min-width:44px;min-height:44px}
+.transport .histBtn{width:44px;height:44px}
+.transport #playBtn{width:52px;height:52px;font-size:26px}
+.tlZone{margin-top:2px;padding:24px 10px 6px;flex:1 1 auto;min-height:0;overflow:hidden}
+.ruler{height:24px;margin:0 2px 2px}
+.strip{min-height:46px}.thumb{min-height:46px;flex-basis:64px}.addBlue{flex-basis:46px;min-height:46px}
+#timelineDetails>summary{padding:4px;font-size:13px}
+.tl{max-height:16vh;overflow-y:auto}
+.track{min-height:40px;margin:3px 0}.clip{min-height:38px}
+.shortcutBar{position:sticky;bottom:0;margin:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));flex:0 0 auto;z-index:7}
+.shortcut,.contextBar button{flex-basis:62px;min-width:62px;min-height:56px;font-size:12px;padding:6px 2px}
+.shortcut .ic,.contextBar button .ic{font-size:22px}
+.tlPlayhead .phMark{max-width:92px}
+@media (max-height:700px){.editorShell video#preview,#previewPoster{height:23vh;max-height:23vh}.tl{max-height:13vh}}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.26 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.27 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -515,7 +542,7 @@ body.in-editor nav{display:none}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.26 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.27 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -1558,8 +1585,8 @@ function renderStrip(){
 function syncPlayhead(){const v=$("preview");const d=v.duration||0;const pct=d?Math.min(1,v.currentTime/d):0;
   $("playhead").style.right="calc(10px + "+(pct*88)+"%)";
   const rh=$("rulerHead");if(rh)rh.style.right=(pct*100)+"%";
-  const tl=$("tlPlayhead");if(tl)tl.style.right=(pct*100)+"%";
-  const pm=$("phMark");if(pm)pm.textContent="✂️ "+fmtT(v.currentTime||0);
+  const tl=$("tlPlayhead");if(tl)tl.style.right="calc(10px + "+pct+" * (100% - 20px))";
+  const pm=$("phMark");if(pm){pm.textContent="✂️ "+fmtT(v.currentTime||0);const tx=pct<.5?12+pct*76:50+(pct-.5)*76;pm.style.transform="translateX("+tx+"%)"}
   const sel=selClipObj();
   if(sel&&sel.clip){const c=sel.clip;
     const off=(v&&isFinite(v.currentTime))?v.currentTime-(+c.trimStart||0):(c.sec||2)/2;
