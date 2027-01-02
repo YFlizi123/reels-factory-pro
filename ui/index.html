@@ -49,7 +49,7 @@ video#preview{width:100%;aspect-ratio:9/16;max-height:52vh;object-fit:contain;ba
 .clip.sel{outline:3px solid var(--gold2)}
 .t1{background:var(--track1)}.t2{background:var(--track2)}.t3{background:var(--track3)}.t4{background:var(--track4)}.t5{background:var(--track5)}
 input[type=range]{padding:0}
-.genOverlay{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.genCard{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.genPct{font-size:54px;font-weight:900;text-align:center;color:var(--sky)}.genBar{height:16px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0}.genFill{height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--gold));border-radius:99px;transition:width .25s}.genStage{text-align:center;font-weight:800;font-size:18px}.genMeta{text-align:center;opacity:.75;margin:8px 0 14px}.toast{position:fixed;bottom:96px;right:16px;left:16px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;text-align:center;font-weight:700;display:none;z-index:9}
+.genOverlay{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.genCard{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.genPct{font-size:54px;font-weight:900;text-align:center;color:var(--sky)}.genBar{height:16px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0}.genFill{height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--gold));border-radius:99px;transition:width .25s}.genStage{text-align:center;font-weight:800;font-size:18px}.genMeta{text-align:center;opacity:.75;margin:8px 0 14px}.toast{position:fixed;bottom:96px;right:16px;left:16px;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;text-align:center;font-weight:700;display:none;z-index:9999}
 .warn{background:#fef3c7;color:#92400e;border-radius:12px;padding:12px;line-height:1.7}
 html[data-theme="dark"] .warn{background:#451a03;color:#fcd34d}
 @media (prefers-color-scheme:dark){html[data-theme="auto"] .warn{background:#451a03;color:#fcd34d}}
@@ -286,10 +286,18 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
 .tlPlayhead .phMark{position:absolute;top:-4px;right:50%;transform:translateX(50%);background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005}
 .splitLine{position:absolute;top:0;bottom:0;width:3px;background:#e11d48;box-shadow:0 0 0 1px #fff9;pointer-events:none;z-index:4}
 .splitLine:before{content:"✂️";position:absolute;top:1px;right:50%;transform:translateX(50%);font-size:14px;background:#fff;border-radius:50%;padding:0 2px;line-height:1.3}
+/* v0.1.23: الأدوات الاحترافية باينة دائماً في المحرر بلا ضغط على شريط عادي
+   أولاً — ملي ما كاين حتى مقطع مختار كتبقى باينة ولكن معطلة بوضوح */
+.proToolsHead{display:flex;align-items:center;gap:8px;padding:6px 2px 2px}
+.proToolsHead b{font-size:16px}
+.proToolsHead .hint{font-size:13px;color:var(--muted,#64748b);font-weight:700}
+.contextBar{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;overflow:visible;padding:4px 2px 8px}
+.contextBar button:disabled{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.contextBar button[data-ctx="split"]:disabled{background:var(--bg2);color:var(--ink);border-color:var(--line)}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.22 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.23 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -340,7 +348,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <div class="ruler" id="ruler"></div>
     <div class="stripWrap"><div class="playhead" id="playhead" style="right:10px"></div><div class="strip" id="strip"></div></div>
     <div class="clipTools"><button class="btn" id="dupClipBtn">⧉ تكرار</button><button class="btn" id="delClipBtn">🗑️ حذف</button><button class="btn" id="addTrackBtn">＋ مسار</button></div>
-    <details open id="timelineDetails"><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات — كل خاصية في مسارها بأيقونتها (الخاوية مخبية):</summary><div class="tl" id="timeline"></div></details></div><div class="shortcutBar"><div class="contextBar" id="contextBar" aria-label="أدوات المقطع المختار"></div><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
+    <details open id="timelineDetails"><summary style="font-weight:800;padding:8px 2px;cursor:pointer">⬇️ المسارات — كل خاصية في مسارها بأيقونتها (الخاوية مخبية):</summary><div class="tl" id="timeline"></div></details></div><div class="shortcutBar"><div class="proToolsHead"><b>🛠️ أدوات احترافية</b><span class="hint" id="proToolsHint">اختار مقطع باش تخدم الأدوات</span></div><div class="contextBar on" id="contextBar" aria-label="الأدوات الاحترافية"></div><div class="shortcutRow" id="shortcutRow" aria-label="اختصارات المحرر"></div></div>
   </div>
 
   <details class="advanced" id="advancedTools"><summary>🛠️ أدوات متقدمة — فصل طبقات، تحريك، خصائص، تصدير مفصّل</summary><div class="advIn">
@@ -417,7 +425,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.22 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.23 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -436,7 +444,7 @@ body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;bo
 "use strict";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
+function toast(m,ms){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms||2600)}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("rfp_"+k))??d}catch(e){return d}},set(k,v){localStorage.setItem("rfp_"+k,JSON.stringify(v))}};
 
 /* الثيم المتكيف مع نظام أندرويد */
@@ -672,27 +680,36 @@ function splitCutTime(c){const v=$("preview"),start=+c.start||0;
   if(!(off>0.2&&off<(c.sec||0)-0.2))off=(c.sec||2)/2;
   return Math.round((start+off)*10)/10}
 function renderContextBar(){
-  const bar=$("contextBar"),row=$("shortcutRow");if(!bar||!row)return;
-  const sel=selClipObj();
-  if(!sel||!sel.clip){bar.classList.remove("on");bar.innerHTML="";row.style.display="";return}
-  row.style.display="none";bar.classList.add("on");
-  const c=sel.clip;
+  /* v0.1.23: شريط الأدوات الاحترافية باين دائماً في المحرر — ما خاصش
+     تضغط على شريط/مقطع عادي أولاً عاد يبان. بلا مقطع مختار الأزرار
+     كتبقى باينة ولكن معطلة (disabled) مع تلميح واضح، والاختصارات
+     العادية كتبقى باينة حتى هي (ما كتتخباش). */
+  const bar=$("contextBar"),row=$("shortcutRow");if(!bar)return;
+  if(row)row.style.display="";
+  bar.classList.add("on");
+  const sel=selClipObj(),has=!!(sel&&sel.clip),c=has?sel.clip:null;
+  const hint=$("proToolsHint");
+  if(hint)hint.textContent=has?("المقطع المختار: "+(c.label||"مقطع")):"اختار مقطع باش تخدم الأدوات";
+  const dis=has?"":" disabled";
   bar.innerHTML=
-   '<button data-ctx="back"><span class="ic">⬅️</span>رجوع</button>'+
-   '<button data-ctx="split"><span class="ic">✂️</span><span id="ctxSplitLab">تقسيم هنا '+fmtT(splitCutTime(c))+'</span></button>'+
-   '<button data-ctx="earlier"><span class="ic">⬅️</span>قدّم</button>'+
-   '<button data-ctx="later"><span class="ic">➡️</span>أخّر</button>'+
-   '<button data-ctx="speed"><span class="ic">⏩</span>سرعة '+(c.speed||1)+'x</button>'+
-   '<button data-ctx="volume"><span class="ic">🔊</span>صوت</button>'+
-   '<button data-ctx="dup"><span class="ic">⧉</span>تكرار</button>'+
-   '<button data-ctx="del" class="danger"><span class="ic">🗑️</span>حذف</button>'+
-   '<button data-ctx="undo"><span class="ic">↩️</span>تراجع</button>';
+   '<button data-ctx="split"'+dis+'><span class="ic">✂️</span><span id="ctxSplitLab">تقسيم هنا'+(has?" "+fmtT(splitCutTime(c)):"")+'</span></button>'+
+   '<button data-ctx="trim"'+dis+'><span class="ic">↔️</span>قصّ</button>'+
+   '<button data-ctx="earlier"'+dis+'><span class="ic">⬅️</span>قدّم</button>'+
+   '<button data-ctx="later"'+dis+'><span class="ic">➡️</span>أخّر</button>'+
+   '<button data-ctx="speed"'+dis+'><span class="ic">⏩</span>سرعة'+(has?" "+(c.speed||1)+"x":"")+'</button>'+
+   '<button data-ctx="volume"'+dis+'><span class="ic">🔊</span>صوت</button>'+
+   '<button data-ctx="dup"'+dis+'><span class="ic">⧉</span>تكرار</button>'+
+   '<button data-ctx="del" class="danger"'+dis+'><span class="ic">🗑️</span>حذف</button>'+
+   '<button data-ctx="undo"><span class="ic">↩️</span>تراجع</button>'+
+   '<button data-ctx="more"><span class="ic">🛠️</span>المزيد</button>';
   bar.querySelectorAll("[data-ctx]").forEach(b=>b.onclick=()=>contextAction(b.dataset.ctx));
 }
 function contextAction(act){
   const sel=selClipObj();
   if(act==="back"){selClip=null;loadTimeline();return}
   if(act==="undo"){$("undoBtn").click();return}
+  if(act==="more"){const d=$("advancedTools");if(d){d.open=true;
+    setTimeout(()=>d.scrollIntoView({behavior:"smooth",block:"start"}),60)}return}
   if(!sel||!sel.clip)return toast("اختار مقطع أولاً");
   const[ti,ci]=selClip,c=sel.clip,clips=sel.tr.clips;
   if(act==="earlier"||act==="later"){
@@ -716,6 +733,19 @@ function contextAction(act){
       if(c.kind==="mainVideo")$("preview").volume=c.volume;
       saveProjects();closeModal();loadTimeline();
       toast("تطبق صوت المقطع: "+Math.round(c.volume*100)+"% 🔊")};
+    return}
+  if(act==="trim"){
+    const maxSec=Math.max(1,Math.round(((+c.srcSec||0)-(+c.trimStart||0)||(+c.sec||1)+5)*10)/10);
+    openModal("↔️ قصّ المقطع",
+      "<label>مدة المقطع <span id='ctxTrimVal'>"+(+c.sec||1)+"</span> ثانية"+
+      "<input type='range' id='ctxTrim' min='0.5' max='"+maxSec+"' step='0.1' value='"+(+c.sec||1)+"'></label>"+
+      "<p class='small'>ولا جرّ المقابض الصفراء في حواف المقطع في الشريط/المسار.</p>"+
+      "<button class='btn sky' id='ctxTrimApply' style='width:100%'>✅ طبّق القصّ</button>");
+    $("ctxTrim").oninput=e=>$("ctxTrimVal").textContent=e.target.value;
+    $("ctxTrimApply").onclick=()=>{c.sec=Math.max(0.5,Math.round(+$("ctxTrim").value*10)/10);
+      if(ti===0)normalizeVideoStarts();
+      saveProjects();closeModal();loadTimeline();
+      toast("تقص المقطع ولى "+c.sec+" ثانية ↔️")};
     return}
   if(act==="split"){
     const start=+c.start||0;
@@ -1076,11 +1106,23 @@ async function applyPreviewAttempt(idx,gen){
    convert، وحدث media-toolkit://progress. في المتصفح/سطح المكتب بلا محرك
    كنقولوها بوضوح. */
 let enginePath=null,engineBusy=false;
-function tauriCore(){return window.__TAURI__&&window.__TAURI__.core?window.__TAURI__.core:null}
+/* v0.1.23 إصلاح زر المحرك الصامت: الواجهة HTML عادية بلا bundler، فـ
+   window.__TAURI__ ما كيوجد إلا بـ withGlobalTauri:true (تزادت في
+   tauri.conf.json) — بلا بيها كان الزر كيبان ما كيدير والو في الهاتف.
+   زيادة أمان: كنستعملو __TAURI_INTERNALS__.invoke اللي Tauri كيحقنو
+   دائماً إلا ما كانش __TAURI__.core. */
+function tauriCore(){
+  if(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.core.invoke)
+    return window.__TAURI__.core;
+  const i=window.__TAURI_INTERNALS__;
+  if(i&&i.invoke)return{invoke:i.invoke.bind(i),
+    convertFileSrc:i.convertFileSrc?i.convertFileSrc.bind(i):null};
+  return null}
 function engineAvailable(){const c=tauriCore();return !!(c&&c.invoke)}
+function engineStatus(m){const el=$("engineInfo");if(el)el.textContent=m}
 async function engineInvoke(cmd,args){
   const c=tauriCore();
-  if(!c||!c.invoke)throw new Error("محرك الفيديو خدام غير داخل تطبيق الهاتف، ماشي في المتصفح");
+  if(!c||!c.invoke)throw new Error("ما لقيناش جسر Tauri (__TAURI__/__TAURI_INTERNALS__) — محرك الفيديو خدام غير داخل تطبيق الهاتف");
   return c.invoke("plugin:media-toolkit|"+cmd,args||{});
 }
 function engineErr(e){
@@ -1102,18 +1144,28 @@ async function engineGetInfo(path){
   return info;
 }
 async function enginePick(){
-  if(engineBusy)return;
-  if(!engineAvailable()){toast("محرك الفيديو خدام غير داخل تطبيق الهاتف 🎬");return}
+  if(engineBusy){toast("محرك الفيديو خدام دابا، صبر شوية 🎬");return}
+  engineStatus("🎬 كنفتح منتقي الفيديو بمحرك الفيديو…");
+  toast("كنفتح منتقي الفيديو… 🎬");
+  if(!engineAvailable()){
+    const m="⚠️ محرك الفيديو ما وصلش لجسر Tauri في هاد النسخة — خاص تحديث البرنامج (withGlobalTauri).";
+    engineStatus(m);toast(m,6000);return}
   engineBusy=true;
   try{
-    toast("اختار الفيديو… 🎬");
     const sel=await engineInvoke("select_media_file");
     const path=sel&&(sel.filePath||sel.file_path);
-    if(!sel||!sel.success||!path){toast("ما تختار حتى فيديو");return}
+    if(!sel||!sel.success||!path){
+      engineStatus("ما تختار حتى فيديو — عاود اضغط «اختار فيديو بمحرك الفيديو».");
+      toast("ما تختار حتى فيديو");return}
     enginePath=path;
-    const info=await engineGetInfo(path).catch(e=>{toast("ما قدرناش نقراو المعلومات: "+engineErr(e));return null});
+    engineStatus("✅ تختار الفيديو، كنقرا المعلومات…");
+    const info=await engineGetInfo(path).catch(e=>{
+      engineStatus("⚠️ ما قدرناش نقراو المعلومات: "+engineErr(e));
+      toast("ما قدرناش نقراو المعلومات: "+engineErr(e),6000);return null});
     await engineConvert(path,info);
-  }catch(e){toast("محرك الفيديو: "+engineErr(e))}
+  }catch(e){
+    const m="⚠️ محرك الفيديو ما قدرش يفتح المنتقي: "+engineErr(e);
+    engineStatus(m);toast(m,7000)}
   finally{engineBusy=false}
 }
 async function engineConvert(path,knownInfo){
@@ -1154,17 +1206,23 @@ async function engineConvert(path,knownInfo){
   }catch(e){
     status.textContent="⚠️ محرك الفيديو ما قدرش يحوّل هاد الملف: "+engineErr(e)+
       " — يمكن الكوديك ما مدعومش في هاد الهاتف، جرّب MP4 بـH.264.";
-    toast("ما نجحش تحويل محرك الفيديو ⚠️");
+    engineStatus(status.textContent);toast("ما نجحش تحويل محرك الفيديو: "+engineErr(e),7000);
     return false;
   }finally{if(unlisten)try{unlisten()}catch(e){}}
 }
-document.addEventListener("DOMContentLoaded",()=>{
+let engineBound=false;
+function bindEngineButtons(){
+  if(engineBound)return;
   const p=$("enginePickBtn"),i=$("engineInfoBtn"),cv=$("engineConvertBtn");
-  if(p)p.onclick=enginePick;
-  if(i)i.onclick=async()=>{if(!enginePath)return toast("اختار فيديو بمحرك الفيديو أولاً 🎬");
-    try{await engineGetInfo(enginePath)}catch(e){toast("ما قدرناش نقراو المعلومات: "+engineErr(e))}};
+  if(!p)return;
+  engineBound=true;
+  p.onclick=enginePick;
+  if(i)i.onclick=async()=>{if(!enginePath){engineStatus("اختار فيديو بمحرك الفيديو أولاً 🎬");return toast("اختار فيديو بمحرك الفيديو أولاً 🎬")}
+    try{await engineGetInfo(enginePath)}catch(e){engineStatus("⚠️ ما قدرناش نقراو المعلومات: "+engineErr(e));toast("ما قدرناش نقراو المعلومات: "+engineErr(e),6000)}};
   if(cv)cv.onclick=()=>engineConvert();
-});
+}
+bindEngineButtons();
+document.addEventListener("DOMContentLoaded",bindEngineButtons);
 
 function previewFailFinal(){
   const v=$("preview"),status=$("previewStatus"),info=mainVideoInfo||{};
@@ -2296,13 +2354,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.22",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.23",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.22 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.23 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
