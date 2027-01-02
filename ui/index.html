@@ -238,10 +238,24 @@ body.kb-open .modal{align-items:flex-start;padding-top:6px}
 body.kb-open .sheet{max-height:calc(var(--vvh) - 12px);margin-bottom:6px;border-radius:20px}
 #modalBody{scroll-padding-top:12px;scroll-padding-bottom:92px}
 #modalBody>button.btn.sky,#modalBody>button.big{bottom:8px}
+/* v0.1.19: لوحات الكتابة مثبتة في الأعلى من الأول — الكلافيي لتحت ما يقدرش يغطيها،
+   بلا اعتماد على visualViewport/تقدير. اللوحات بلا كتابة كتبقى لتحت. */
+.modal.topSheet{top:0;bottom:0;height:100vh;height:100dvh;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px}
+.modal.topSheet .sheet{width:min(640px,100%);max-height:52vh;max-height:52dvh;margin:0;border-radius:20px;padding:10px 14px 12px;animation:none}
+.modal.topSheet .sheet:before{display:none}
+.modal.topSheet .sheet h2{font-size:19px;margin:2px 0 6px}
+.modal.topSheet .sheet .close{min-height:44px;min-width:88px;font-size:16px}
+.modal.topSheet #modalBody{scroll-padding-top:8px;scroll-padding-bottom:76px}
+.modal.topSheet #modalBody p{margin:4px 0}
+.modal.topSheet #modalBody label{margin:6px 0}
+.modal.topSheet #modalBody textarea{max-height:96px}
+.modal.topSheet #modalBody>button.btn.sky,.modal.topSheet #modalBody>button.big{position:sticky;bottom:0;min-height:56px;z-index:3}
+body.kb-open .modal.topSheet{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 8px)}
+body.kb-open .modal.topSheet .sheet{max-height:52vh;max-height:52dvh;margin:0;border-radius:20px}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.18 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.19 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -361,7 +375,7 @@ body.kb-open .sheet{max-height:calc(var(--vvh) - 12px);margin-bottom:6px;border-
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.18 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.19 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -1687,12 +1701,15 @@ const HELP={
 "الأقنعة والتتبع":"تخفي ولا تبرز جزء من الصورة وكيتبع الحركة.",
 "متعدد الكاميرات":"تبديل بين زوايا كاميرات، وبروكسي للمعاينة الخفيفة."};
 let modalHistoryPushed=false,suppressPopOnce=false;
+function sheetHasTextInput(html){return /<textarea[\s>]/i.test(html)||/<input(?![^>]*type\s*=\s*['"]?(range|file|checkbox|radio|hidden|color|button|submit)\b)/i.test(html)}
 function openModal(title,html){$("modalTitle").textContent=title;$("modalBody").innerHTML=html;
+  /* v0.1.19: أي لوحة فيها كتابة كتفتح مثبتة في الأعلى (52vh) قبل ما يطلع الكلافيي */
+  $("modal").classList.toggle("topSheet",sheetHasTextInput(html));
   const wasOn=$("modal").classList.contains("on");$("modal").classList.add("on");
   $("modalBody").scrollTop=0;
   if(!wasOn){try{history.pushState({rfpModal:1},"");modalHistoryPushed=true}catch(e){}}}
 function closeModal(fromPop){if(!$("modal").classList.contains("on"))return;
-  $("modal").classList.remove("on");
+  $("modal").classList.remove("on");$("modal").classList.remove("topSheet");
   document.querySelectorAll(".shortcut").forEach(b=>b.classList.remove("on"));
   if(modalHistoryPushed&&!fromPop){modalHistoryPushed=false;suppressPopOnce=true;try{history.back()}catch(e){suppressPopOnce=false}}
   else modalHistoryPushed=false}
@@ -2023,13 +2040,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.18",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.19",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.18 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.19 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
