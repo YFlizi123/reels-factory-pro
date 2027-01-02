@@ -411,10 +411,16 @@ body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
 .shortcut .ic,.contextBar button .ic{font-size:22px}
 .tlPlayhead .phMark{max-width:92px}
 @media (max-height:700px){.editorShell video#preview,#previewPoster{height:23vh;max-height:23vh}.tl{max-height:13vh}}
+
+/* ===== v0.1.28: شارة الوقت الحمراء — تموضع LTR محصور نهائياً =====
+   الشارة ولات ابنة مباشرة لـ tlZone (ماشي داخل خط المؤشر)، وموضعها
+   بـ left + clamp بين 38px و calc(100% - 38px) مع translateX(-50%)،
+   فمركزها عمرو ما يقرب للحافة بأقل من 38px مهما كان pct أو RTL. */
+.tlZone .phMark{position:absolute;top:2px;left:calc(100% - 38px);right:auto;transform:translateX(-50%);direction:ltr;background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005;pointer-events:none;z-index:31;max-width:92px}
 </style>
 </head>
 <body>
-<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.27 Pro</span>
+<header><h1>🎬 Reels Factory Pro</h1><span class="badge">v0.1.28 Pro</span>
 <button class="btn" id="themeBtn" title="الثيم">🌓</button></header>
 <main>
 
@@ -461,7 +467,7 @@ body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
     <p class="small" id="previewStatus">اضغط 📁 ملفات لتحت واختار «فيديو من هاتفي» وغادي يبان هنا.</p>
     <input type="file" id="mainVideo" accept="video/*,.mp4,.mov,.webm,.mkv,.avi,.3gp,.m4v,.ts,.mts,.wmv,.flv,.mpg,.mpeg,.ogv" style="display:none">
     <div class="transport"><button id="undoBtn" class="histBtn" title="تراجع">↩️ تراجع</button><button id="prevBtn" title="البداية">⏮️</button><button id="playBtn" title="تشغيل">▶️</button><button id="nextBtn" title="النهاية">⏭️</button><button id="redoBtn" class="histBtn" title="إعادة">إعادة ↪️</button></div>
-    <div class="tlZone" id="tlZone"><div class="tlPlayhead" id="tlPlayhead" style="right:0%"><span class="phMark" id="phMark">✂️ 0:00</span></div>
+    <div class="tlZone" id="tlZone"><span class="phMark" id="phMark">✂️ 0:00</span><div class="tlPlayhead" id="tlPlayhead" style="right:0%"></div>
     <div class="ruler" id="ruler"></div>
     <div class="stripWrap"><div class="playhead" id="playhead" style="right:10px"></div><div class="strip" id="strip"></div></div>
     <div class="clipTools"><button class="btn" id="dupClipBtn">⧉ تكرار</button><button class="btn" id="delClipBtn">🗑️ حذف</button><button class="btn" id="addTrackBtn">＋ مسار</button></div>
@@ -542,7 +548,7 @@ body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
     <select id="themeSel"><option value="auto">تلقائي — حسب النظام</option><option value="light">فاتح</option><option value="dark">داكن مريح</option></select></label>
     <label>اسم القناة<input id="channelName" placeholder="أخبار السوق"></label>
     <button class="btn sky" id="saveSettingsBtn" style="width:100%">حفظ</button>
-    <p class="small">Reels Factory Pro v0.1.27 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
+    <p class="small">Reels Factory Pro v0.1.28 — برنامج مونتاج متقدم مستقل. صاحب القهوة ☕ + صديقي ميوز من ميتا.</p>
   </div>
 </section>
 </main>
@@ -1585,8 +1591,12 @@ function renderStrip(){
 function syncPlayhead(){const v=$("preview");const d=v.duration||0;const pct=d?Math.min(1,v.currentTime/d):0;
   $("playhead").style.right="calc(10px + "+(pct*88)+"%)";
   const rh=$("rulerHead");if(rh)rh.style.right=(pct*100)+"%";
-  const tl=$("tlPlayhead");if(tl)tl.style.right="calc(10px + "+pct+" * (100% - 20px))";
-  const pm=$("phMark");if(pm){pm.textContent="✂️ "+fmtT(v.currentTime||0);const tx=pct<.5?12+pct*76:50+(pct-.5)*76;pm.style.transform="translateX("+tx+"%)"}
+  const tl=$("tlPlayhead");if(tl)tl.style.right=(pct*100)+"%";
+  const pm=$("phMark");if(pm){pm.textContent="✂️ "+fmtT(v.currentTime||0);
+    /* التايملاين RTL: البداية (pct=0) في اليمين، فمركز الشارة من اليسار
+       هو (1-pct)*100% محصور بـ clamp بين 38px و 100%-38px */
+    pm.style.left="clamp(38px, "+((1-pct)*100)+"%, calc(100% - 38px))";
+    pm.style.transform="translateX(-50%)"}
   const sel=selClipObj();
   if(sel&&sel.clip){const c=sel.clip;
     const off=(v&&isFinite(v.currentTime))?v.currentTime-(+c.trimStart||0):(c.sec||2)/2;
