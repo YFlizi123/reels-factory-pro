@@ -16,7 +16,12 @@ async function openAssetsSheet(){
     document.querySelectorAll("[data-sheet-asset]").forEach(b=>b.onclick=async()=>{
       const a=list.find(x=>x.id===+b.dataset.sheetAsset);if(!a)return;
       try{
-        if(a.type==="فيديو")setMainVideo(assetVideoFile(a),false);
+        if(a.type==="فيديو"){
+          await setMainVideo(assetVideoFile(a),false);
+          closeModal();
+          toast("تحمّل الفيديو من الأصول وبقيتي في المحرر ✅");
+          return;
+        }
         const kind=a.type==="موسيقى"?"music":a.type==="صوت"?"audio":a.type==="صورة"?"image":"effect";
         const icon=kind==="music"?"🎵":kind==="audio"?"🔊":kind==="image"?"🖼️":"✨";
         const r=addOwnTrack(icon,a.type,a.name.slice(0,48),5,{kind,assetId:a.id,volume:.85});
@@ -396,14 +401,31 @@ function requireAI(section){const c=aiCfg(section);if(!c.key)throw new Error("م
 async function geminiCall(section,prompt,opts={}){
   const c=requireAI(section);
   if(genCancelled&&genActive)throw new Error("تلغات العملية");
+  if(navigator.onLine===false)throw new Error("📡 ما كاينش إنترنت — تحقق من Wi‑Fi أو بيانات الهاتف وعاود المحاولة");
   const body={contents:[{parts:[{text:prompt},...(opts.parts||[])]}]};
   if(opts.config)body.generationConfig=opts.config;
+  const ctrl=new AbortController();
+  const isMedia=(section==="image"||section==="video"||section==="effects"||section==="voice");
+  const timeoutMs=opts.timeoutMs||(isMedia?45000:35000);
+  let timedOut=false,dropped=false;
+  const onParentAbort=()=>{try{ctrl.abort()}catch(e){}};
+  if(genActive&&genAbort)genAbort.signal.addEventListener("abort",onParentAbort,{once:true});
+  const onOffline=()=>{dropped=true;try{ctrl.abort()}catch(e){}};
+  window.addEventListener("offline",onOffline);
+  const tm=setTimeout(()=>{timedOut=true;try{ctrl.abort()}catch(e){}},timeoutMs);
   let resp;
   try{resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(c.model)+":generateContent",
-    {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify(body),
-     ...(genActive&&genAbort?{signal:genAbort.signal}:{})})}
-  catch(e){if(genCancelled)throw new Error("تلغات العملية");
+    {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},body:JSON.stringify(body),signal:ctrl.signal})}
+  catch(e){
+    if(genCancelled)throw new Error("تلغات العملية");
+    if(dropped||navigator.onLine===false)throw new Error("📡 انقطع الاتصال بالإنترنت أثناء العملية — عاود المحاولة ملي يرجع الاتصال");
+    if(timedOut)throw new Error("🐢 الإنترنت بطيء بزاف ولا خادم Gemini تأخر في الرد — عاود المحاولة");
     throw new Error("ما وصلناش لـGemini — تحقق من الإنترنت ("+e.message+")")}
+  finally{
+    clearTimeout(tm);
+    window.removeEventListener("offline",onOffline);
+    if(genActive&&genAbort)genAbort.signal.removeEventListener("abort",onParentAbort);
+  }
   /* v0.1.24: إلا تسدات العملية والجواب جا متأخر، ما كيتحفظ والو وما كيتزاد والو */
   if(genCancelled&&genActive)throw new Error("تلغات العملية");
   const json=await resp.json().catch(()=>({}));
@@ -456,11 +478,15 @@ async function runGeneration(title,stages,work){
      وتشغيل قديم سالي ما كيومسش التقدم/اللوحة ديال تشغيل جديد */
   const my=++genSeq;genCancelled=false;let pct=1;const t0=Date.now();
   genAbort=new AbortController();genActive=true;
+  $("genCancel").textContent="✖ إلغاء العملية";
   $("genOverlay").style.display="flex";
-  const render=()=>{$("genPct").textContent=pct+"%";$("genFill").style.width=pct+"%";
+  const render=()=>{
+    const el=Math.round((Date.now()-t0)/1000);
+    $("genPct").textContent=pct+"%";$("genFill").style.width=pct+"%";
     const idx=Math.min(stages.length-1,Math.floor(pct/100*stages.length));
     $("genStage").textContent=title+" — "+stages[idx];
-    $("genMeta").textContent="الوقت المنقضي: "+Math.round((Date.now()-t0)/1000)+" ثانية • العملية خدامة، ما تسدش التطبيق"};
+    const slowWarn=(el>=8&&pct<96)?" • 🐢 الإنترنت بطيء — تقدر تنتظر ولا تلغي":"";
+    $("genMeta").textContent="الوقت المنقضي: "+el+" ثانية"+(navigator.onLine===false?" • 🔴 غير متصل":slowWarn||" • العملية خدامة، ما تسدش التطبيق")};
   render();
   genTimer=setInterval(()=>{if(my!==genSeq||genCancelled)return;
     pct=Math.min(95,pct+Math.ceil(Math.random()*5));render()},420);
@@ -479,7 +505,7 @@ async function runGeneration(title,stages,work){
   }catch(e){
     if(my!==genSeq)return null;
     clearInterval(genTimer);$("genOverlay").style.display="none";
-    if(!genCancelled)toast("⚠️ "+(e&&e.message?e.message:e));
+    if(!genCancelled)toast("⚠️ "+(e&&e.message?e.message:e),5500);
     return null;
   }finally{if(my===genSeq)genActive=false}
 }
@@ -596,13 +622,15 @@ $("keys").innerHTML=keySections.map(s=>'<details class="group"><summary>'+s[1]+'
  '<label>النموذج<input data-model="'+s[0]+'" value="'+esc((keys[s[0]]||{}).model||"")+'" placeholder="اسم النموذج"></label>'+
  '<div class="row"><button class="btn sky" data-savekey="'+s[0]+'" style="flex:1">💾 حفظ</button><button class="btn" data-testkey="'+s[0]+'" style="flex:1">🔌 اختبر الاتصال</button></div><p class="small" data-keystatus="'+s[0]+'"></p></div></details>').join("");
 document.querySelectorAll("#keys summary").forEach(sum=>{const t=sum.textContent.trim();const b=document.createElement("button");b.className="help";b.textContent="؟";b.onclick=e=>{e.preventDefault();e.stopPropagation();openModal("؟ "+t,"<p>هاد القسم عندو مفتاحو ونموذجو بوحدو، منعزل على الأقسام الأخرى، وكيبقى غير في هاتفك.</p><button class='btn sky' style='width:100%' onclick='closeModal()'>فهمت ✅</button>")};sum.appendChild(b)});
-function saveKeySection(s){keys[s]={key:document.querySelector('[data-key="'+s+'"]').value.trim(),model:document.querySelector('[data-model="'+s+'"]').value.trim()};store.set("keys",keys);return keys[s]}
+function saveKeySection(s){if(!keys||typeof keys!=="object")keys={};keys[s]={key:document.querySelector('[data-key="'+s+'"]').value.trim(),model:document.querySelector('[data-model="'+s+'"]').value.trim()};store.set("keys",keys);return keys[s]}
 document.querySelectorAll("[data-savekey]").forEach(b=>b.onclick=()=>{saveKeySection(b.dataset.savekey);toast("تحفظ مفتاح القسم في هاتفك 🔑")});
 document.querySelectorAll("[data-testkey]").forEach(b=>b.onclick=async()=>{const s=b.dataset.testkey;saveKeySection(s);
   const st=document.querySelector('[data-keystatus="'+s+'"]');const c=aiCfg(s);
   if(!c.key){st.textContent="⚠️ ما كاينش مفتاح — الصق المفتاح أولاً";return}
+  if(navigator.onLine===false){st.textContent="📡 ما كاينش إنترنت — تحقق من الاتصال وعاود المحاولة";return}
   st.textContent="⏳ كنختبر الاتصال بـGemini…";b.disabled=true;
-  try{const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=50",{headers:{"x-goog-api-key":c.key}});
+  const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),15000);
+  try{const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=50",{headers:{"x-goog-api-key":c.key},signal:ctrl.signal});
     const json=await resp.json().catch(()=>({}));
     if(!resp.ok)throw new Error("HTTP "+resp.status+": "+((json.error||{}).message||"المفتاح مرفوض"));
     const models=(json.models||[]).map(m=>(m.name||"").replace("models/","")).filter(Boolean);
@@ -610,8 +638,8 @@ document.querySelectorAll("[data-testkey]").forEach(b=>b.onclick=async()=>{const
     const has=models.includes(c.model);
     st.textContent="✅ الاتصال خدام — "+models.length+" نموذج متاح. النموذج المختار "+c.model+(has?" موجود ✅":" ⚠️ ما بانش في القائمة، جرّب واحد من: "+models.slice(0,5).join("، "));
     toast("✅ مفتاح "+s+" خدام");
-  }catch(e){st.textContent="❌ فشل الاتصال: "+e.message;toast("❌ "+e.message)}
-  b.disabled=false});
+  }catch(e){const msg=e.name==="AbortError"?"انتهت مهلة الاتصال (الإنترنت بطيء)":e.message;st.textContent="❌ فشل الاتصال: "+msg;toast("❌ "+msg)}
+  finally{clearTimeout(tm);b.disabled=false}});
 
 /* مركز حفظ الأصول IndexedDB */
 let db=null;
@@ -647,12 +675,17 @@ function renderAssets(){
   const q=($("assetSearch").value||"").trim();
   const req=db.transaction("assets").objectStore("assets").getAll();
   req.onsuccess=()=>{let list=req.result.filter(a=>(assetFilter==="الكل"||a.type===assetFilter)&&(!q||a.name.includes(q)));
-    $("assets").innerHTML=list.length?list.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.name)+'</b><div class="small">'+esc(a.type)+' · تستعمل '+a.uses+' مرة</div></div><button class="btn" data-use="'+a.id+'">♻️ استعمل في المشروع</button></div>').join(""):'<p>ما كاين حتى أصل هنا بعد.</p>';
+    $("assets").innerHTML=list.length?list.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.name)+'</b><div class="small">'+esc(a.type)+' · تستعمل '+a.uses+' مرة</div></div><button class="btn" data-use="'+a.id+'">♻️ استعمل</button><button class="btn" data-del-asset="'+a.id+'" title="حذف الأصل" aria-label="حذف الأصل">🗑️</button></div>').join(""):'<p>ما كاين حتى أصل هنا بعد.</p>';
+    document.querySelectorAll("[data-del-asset]").forEach(b=>b.onclick=()=>{
+      const id=+b.dataset.delAsset;const tx=db.transaction("assets","readwrite");
+      tx.objectStore("assets").delete(id);
+      tx.oncomplete=()=>{renderAssets();toast("تمسح الأصل 🗑️")};
+    });
     document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{
       const id=+b.dataset.use;const tx=db.transaction("assets","readwrite");const st=tx.objectStore("assets");
-      const g=st.get(id);g.onsuccess=async()=>{const a=g.result;a.uses++;st.put(a);
+      const g=st.get(id);g.onsuccess=async()=>{const a=g.result;if(!a)return;a.uses++;st.put(a);
         try{
-          if(a.type==="فيديو"){setMainVideo(assetVideoFile(a),false);go("editor")}
+          if(a.type==="فيديو"){await setMainVideo(assetVideoFile(a),false);go("editor");toast("تحمّل الفيديو من الأصول ♻️");renderAssets();return}
           const kind=(a.type==="موسيقى"?"music":a.type==="صوت"?"audio":a.type==="صورة"?"image":"effect");
           const icon=kind==="music"?"🎵":kind==="audio"?"🔊":kind==="image"?"🖼️":"✨";
           const r=addOwnTrack(icon,a.type,a.name.slice(0,48),5,{kind,assetId:a.id,volume:.85});

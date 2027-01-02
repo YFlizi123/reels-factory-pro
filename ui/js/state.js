@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(m,ms){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms||2600)}
-const store={get(k,d){try{return JSON.parse(localStorage.getItem("rfp_"+k))??d}catch(e){return d}},set(k,v){localStorage.setItem("rfp_"+k,JSON.stringify(v))}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("rfp_"+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem("rfp_"+k,JSON.stringify(v));return true}catch(e){return false}}};
 
 /* الثيم المتكيف مع نظام أندرويد */
 function applyTheme(t){document.documentElement.dataset.theme=t;store.set("theme",t);$("themeSel").value=t}
@@ -108,6 +108,7 @@ function saveProjects(){
 function detachStalePreview(){
   const v=$("preview");try{v.pause()}catch(e){}
   try{stopTimelineAudio()}catch(e){}
+  if(mainVideoURL&&mainVideoURL.startsWith("blob:")){try{URL.revokeObjectURL(mainVideoURL)}catch(e){}}
   mainVideoFile=null;mainVideoInfo=null;mainVideoOrig=null;mainVideoURL=null;window.__rfpMainVideo=null;
   engineReset();enginePath=null;engineInfo=null;
   try{v.removeAttribute("src");v.load()}catch(e){}
@@ -119,11 +120,23 @@ function detachStalePreview(){
   undoStack=[];redoStack=[];lastSnapshot=null;
 }
 function renderProjects(){
-  $("projects").innerHTML=projects.length?projects.map((p,i)=>'<div class="item"><div class="grow"><b>'+esc(p.name)+'</b><div class="small">'+esc(ctById(p.contentType||'news').name)+' · '+esc(p.mode)+' · '+esc(p.date)+'</div></div><button class="btn" data-open="'+i+'">افتح</button></div>').join(""):'<p>ما عندك حتى مشروع بعد. اضغط «＋ مشروع جديد».</p>';
+  $("projects").innerHTML=projects.length?projects.map((p,i)=>{
+    const meta=[ctById(p.contentType||'news').name,p.mode,p.date].filter(Boolean).map(esc).join(" · ");
+    return '<div class="item"><div class="grow"><b>'+esc(p.name)+'</b><div class="small">'+meta+'</div></div><button class="btn" data-open="'+i+'">افتح</button><button class="btn" data-del-proj="'+i+'" title="حذف المشروع" aria-label="حذف المشروع">🗑️</button></div>';
+  }).join(""):'<p>ما عندك حتى مشروع بعد. اضغط «＋ مشروع جديد».</p>';
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const p=projects[+b.dataset.open];if(!p)return;
     if(current&&current.id!==p.id)detachStalePreview();
     current=p;saveProjects();loadTimeline();go("editor");updateHistoryButtons();lastSnapshot=snapshotProject();
     toast("تفتح مشروع: "+current.name)});
+  document.querySelectorAll("[data-del-proj]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.delProj,p=projects[i];if(!p)return;
+    if(projects.length<=1)return toast("ما تقدرش تمسح آخر مشروع — اصنع واحد جديد أولاً");
+    const wasCur=current&&current.id===p.id;
+    projects.splice(i,1);
+    if(wasCur){detachStalePreview();current=projects[0];loadTimeline()}
+    store.set("projects",projects);store.set("current",current);
+    renderProjects();toast("تمسح المشروع 🗑️");
+  });
   $("reminders").innerHTML=reminders.length?reminders.map((r,i)=>'<div class="item"><div class="grow"><b>'+esc(r)+'</b></div><button class="btn" data-rem="'+i+'">اصنع على منوالو</button></div>').join(""):'<p>حفظ أي فكرة عجباتك بـ＋ وغادي تلقاها هنا.</p>';
   document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>startWizard("trend",reminders[+b.dataset.rem]));
 }

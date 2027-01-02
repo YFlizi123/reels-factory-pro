@@ -5,6 +5,14 @@
 - القرار الأخير لصاحب المشروع. لا دفع لـ GitHub بلا موافقته. مفاتيح API في هاتفه فقط.
 
 ## الحالة
+- v0.1.30 (مساعد Google — Antigravity، تمت الموافقة الصريحة وتم الدفع): تدقيق شامل وإصلاح 15+ خطأ تقني وبصري حقيقي في الكود:
+  - **Rust / Tauri (`src-tauri/Cargo.toml`):** إضافة feature الناقصة `protocol-asset` على `tauri` لمطابقة `assetProtocol` في `tauri.conf.json` (كان `cargo check` يفشل بسببها!).
+  - **منع تكرار المقاطع (`tools.js` + `export.js` + `sheets.js`):** إصلاح `addClip()` و`animApplyBtn` اللذين كانا يضيفان كل مقطع **مرتين** (مرة في المسار الأصلي ومرة في مسار مكرر جديد فيتضاعف الصوت/الموسيقى!)، وإصلاح `openAssetsSheet`/`renderAssets` لمنع إنشاء مسار «مؤثر» وهمي عند اختيار فيديو.
+  - **إصلاح قائمة 🎙️ صوت (`tools.js`):** خيار «تعليق صوتي بالذكاء» و«خفض الموسيقى» من قائمة `voice` كانا يسقطان بصمت ويضيفان نصاً وهمياً بدل استدعاء Gemini TTS / Auto-ducking!
+  - **إصلاح التصدير والكابشن (`export.js`):** منع حذف النص المشروع قبل النقطتين (مثل `"عاجل: ..."`) ومنع دمج الكابشن المكرر في أوقات مختلفة، تقديم H.264 Baseline/Main قبل High Profile في `MP4_MIMES`، رفع watchdog من `5s` إلى `15s`، استئناف `AudioContext` في التصدير بلا موسيقى، إعادة ربط `mediaSrcNode` بعد التصدير/الفشل حتى لا يُكتم فيديو المعاينة للأبد، وتحديد معدل البت لـ`6 Mbps` لاستقرار Android.
+  - **مراقبة الإنترنت والمهل للذكاء الاصطناعي (`sheets.js` + `export.js`):** فحص `navigator.onLine` ومستمع `offline` ومهلات `35s`/`45s` (`15s` لاختبار المفتاح) وتحذير بطء الإنترنت بعد `8s` لكل من `geminiCall` و`geminiLayersBtn` و`testkey`، وإعادة ضبط نص زر الإلغاء.
+  - **إصلاح التسريبات والذاكرة (`state.js` + `engine.js` + `tools.js` + `sheets.js`):** تغليف `store.set` بـ`try/catch`، تحرير `ObjectURL` عند تبديل المشروع وعند قراءة مدة الصوت، حماية `durationchange` من تسريب مستمعي `timeupdate`، إغلاق `AudioContext` دائماً في `analyzeSilence` مع حد `80 MB`، تحليل ملفات `.srt` إلى مقاطع زمنية حقيقية، وإضافة أزرار حذف **`🗑️`** للمشاريع والأصول.
+  - **إصلاحات التايملاين (`timeline.js` + `engine.js` + `app.css`):** تحديث `normalizeVideoStarts()` و`_trimmed` عند التقسيم، تصفير مسار الفيديو عند استيراد فيديو جديد، مراعاة السرعة في المسطرة ومزامنة `syncPlayhead()` مع `projectDurationSec()`، منع قص `0:00`/`0:04` على حواف المسطرة، إصلاح بطاقة `#stripEmpty` العمودية، توسيع أزرار التراجع/الإعادة، منع تداخل `👁️`/`🔇` مع النص، وحشو المقاطع المختارة.
 - v0.1.29 (Muse): إعادة هيكلة — index.html تفصل لـ css/app.css + js/{state,timeline,engine,tools,sheets,export}.js + ARCHITECTURE.md (طبقات + خطة Media3/MediaCodec). بلا نسخ من منافس. harness معدّل http: 177/0. بانتظار بناء/Appetize/هاتف.
 - v0.1.28 (Muse): شارة ✂️ الوقت الحمراء ولات ابنة tlZone بموضع left+clamp(38px..100%-38px)+translateX(-50%) LTR، ما تتقصش في أي pct. اختبار حساب jsdom 0/50/100 + harness. بانتظار Appetize/هاتف.
 - v0.1.27 (Muse): المحرر شاشة وحدة بلا سكرول (معاينة 27vh، صف أدوات لاصق لتحت باين دائماً)، شارة ✂️ الوقت محصورة ومزحزحة باش ما تتقصش. harness 177/0، بانتظار Appetize/هاتف.

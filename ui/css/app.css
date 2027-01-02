@@ -411,3 +411,23 @@ body.in-editor main{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
    بـ left + clamp بين 38px و calc(100% - 38px) مع translateX(-50%)،
    فمركزها عمرو ما يقرب للحافة بأقل من 38px مهما كان pct أو RTL. */
 .tlZone .phMark{position:absolute;top:2px;left:calc(100% - 38px);right:auto;transform:translateX(-50%);direction:ltr;background:#e11d48;color:#fff;border:2px solid #fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px #0005;pointer-events:none;z-index:31;max-width:92px}
+
+/* ===== v0.1.30: إصلاحات بصرية من فحص Playwright (412×915) ===== */
+/* 1. منع قص أرقام المسطرة على اليمين واليسار */
+.ruler span.t-first{transform:none;right:4px !important;left:auto}
+.ruler span.t-last{transform:none;right:auto !important;left:4px}
+/* 2. بطاقة «جيب فيديو من ملفات» بعرض مريح بدل التفاف عمودي */
+#stripEmpty{flex:0 0 auto;min-width:168px;align-items:center;justify-content:center;padding:8px 14px;white-space:nowrap;text-align:center}
+/* 3. أزرار تراجع/إعادة كبسولات واضحة بلا قص */
+.transport .histBtn{width:auto;min-width:68px;height:42px;border-radius:999px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-size:12.5px}
+/* 4. منع تداخل أزرار إخفاء/كتم المسار مع نص المسار الخاوي */
+.track{min-width:0}
+.track .lab{width:92px;flex:0 0 92px;align-items:center;text-align:center;line-height:1.2}
+.trackToggles{display:flex;gap:4px;justify-content:center}
+.trackToggles button{min-width:38px;min-height:32px;font-size:14px;border-radius:8px;padding:0}
+.trackEmpty{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 10px;font-size:12px}
+/* 5. حشو إضافي للمقطع المختار حتى لا تغطي مقابض القص الصفراء الاسم */
+.clip.sel{padding-inline:26px}
+.clip.sel .durLab{flex-shrink:0}
+.tl{overflow-x:auto}
+

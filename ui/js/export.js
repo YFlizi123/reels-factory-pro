@@ -7,13 +7,13 @@ $("exportPresets").innerHTML=presets.map((p,i)=>'<button class="chip'+(i===0?" o
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{preset=presets[+b.dataset.preset];
   document.querySelectorAll("[data-preset]").forEach(x=>x.classList.toggle("on",x===b))});
 $("exportBtn").onclick=async()=>{
-  const plan={app:"Reels Factory Pro v0.1.24",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
+  const plan={app:"Reels Factory Pro v0.1.30",project:current?current.name:"",channel:store.get("channel","أخبار السوق"),
     contentType:current?ctById(current.contentType||contentType).name:ctById(contentType).name,
     style:(()=>{const c=ctById(current?current.contentType||contentType:contentType);return{hook:c.hook,caption:c.caption,music:c.music,templates:c.templates}})(),
     preset:preset[0],export:{format:"MP4",codec:"H.264",resolution:preset[1],fps:30,audio:"AAC"},
     tracks:current?current.tracks:[],script:current?current.script:"",
     ffmpeg:'ffmpeg -i intro.mp4 -i main.mp4 -i outro.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -c:v libx264 -r 30 -s '+preset[1]+' out.mp4',
-    note:"v0.1.24 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
+    note:"v0.1.30 Pro: تصدير MP4 مباشر داخل الهاتف (Canvas + MediaRecorder). هاد الخطة JSON + FFmpeg بديل للتركيب في الحاسوب."};
   const text=JSON.stringify(plan,null,2);$("exportOut").textContent=text;
   try{if(navigator.share)await navigator.share({title:"خطة مونتاج",text});
   else{await navigator.clipboard.writeText(text);toast("تنسخات خطة المونتاج 📋")}}catch(e){toast("الخطة باينة في التفاصيل التقنية")}
@@ -36,7 +36,7 @@ function seekVideoFrame(vid,t){
 }
 /* محرك MP4: رسم المشهد في Canvas والتقاطه بـ MediaRecorder.
    كنفضلو MP4/H.264 إلا دعمها الجهاز، وإلا WebM بصراحة بلا ما نسميوه MP4. */
-const MP4_MIMES=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1","video/mp4",
+const MP4_MIMES=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1.4d401f,mp4a.40.2","video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1","video/mp4",
   "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
 function pickMime(){if(typeof MediaRecorder==="undefined")return null;
   for(const m of MP4_MIMES){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return null}
@@ -51,15 +51,17 @@ function exportSize(){let[w,h]=preset[1].split("x").map(Number);
 function exportLayers(kind){
   ensureProject();
   const seen=new Set(),out=[];
+  const stripInternal=/^(?:(?:CC|Aa|✨|🤖|🎙️)\s*)?(?:كابشن Gemini|نص Gemini|كابشن|نص|مشهد|من هاتفي|مؤثر صوتي|موسيقى)[:：]\s*/i;
   current.tracks.forEach(tr=>{
     if(tr.hidden)return;
     (tr.clips||[]).forEach(c=>{
       if(c.kind!==kind)return;
-      const text=String(c.text||c.label||"").replace(/^[^:：]{1,30}[:：]\s*/,"").trim();
+      const text=String(c.text||c.label||"").replace(stripInternal,"").trim();
       if(!text)return;
-      const key=text+"|"+(c.sec||5);
+      const start=+c.start||0,sec=+c.sec||5;
+      const key=text+"|"+start+"|"+sec;
       if(seen.has(key))return;seen.add(key);
-      out.push({text,sec:+c.sec||5,start:+c.start||0});
+      out.push({text,sec,start});
     })});
   return out;
 }
@@ -186,9 +188,9 @@ $("mp4ExportBtn").onclick=async()=>{
   $("genCancel").onclick=()=>{cancelled=true};
   progress(1,"تصدير MP4 — كنبدا…");
   watchdog=setInterval(()=>{
-    if(Date.now()-lastProgress>5000&&!cancelled){
+    if(Date.now()-lastProgress>15000&&!cancelled){
       cancelled=true;
-      fail("⚠️ التصدير وقف بلا تقدم 5 ثواني — عاود المحاولة، وإلا بقى المشكل عاود اختار الفيديو من 📁 ملفات.");
+      fail("⚠️ التصدير وقف بلا تقدم 15 ثانية — عاود المحاولة، وإلا بقى المشكل عاود اختار الفيديو من 📁 ملفات.");
     }},1000);
   const withTimeout=(pr,ms,label)=>Promise.race([pr,
     new Promise((_,rej)=>setTimeout(()=>rej(new Error(label||"timeout")),ms))]);
@@ -270,18 +272,26 @@ $("mp4ExportBtn").onclick=async()=>{
         }
         dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
         audioNote=hasVid?"بالصوت الأصلي + موسيقى التايملاين":"بموسيقى التايملاين";
-      }catch(e){musicSources=[];audioNote="بلا موسيقى (تعذر قراءتها)"}
+      }catch(e){
+        musicSources=[];audioNote="بلا موسيقى (تعذر قراءتها)";
+        if(mediaSrcNode&&audioCtx){try{mediaSrcNode.connect(audioCtx.destination)}catch(_){}}
+      }
     }
     if(hasVid&&!vMuted&&audioNote.startsWith("بلا")){
-      try{const vs=vid.captureStream?vid.captureStream():null;
-        const at=vs?vs.getAudioTracks():[];
-        if(at.length){at.forEach(tr=>stream.addTrack(tr));
-          audioNote="بالصوت الأصلي"+(musicClips.length?" (بلا موسيقى)":"")}
+      try{
+        if(!mediaSrcNode){
+          const vs=vid.captureStream?vid.captureStream():null;
+          const at=vs?vs.getAudioTracks():[];
+          if(at.length){at.forEach(tr=>stream.addTrack(tr));
+            audioNote="بالصوت الأصلي"+(musicClips.length?" (بلا موسيقى)":"")}
+        }
       }catch(e){}
       if(audioNote.startsWith("بلا")&&!vMuted){try{
         audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
-        if(!mediaSrcNode){mediaSrcNode=audioCtx.createMediaElementSource(vid);
-          mediaSrcNode.connect(audioCtx.destination)}
+        await withTimeout(audioCtx.resume(),3000,"audio-resume").catch(()=>{});
+        if(!mediaSrcNode){mediaSrcNode=audioCtx.createMediaElementSource(vid)}
+        try{mediaSrcNode.disconnect()}catch(_){}
+        mediaSrcNode.connect(audioCtx.destination);
         const dest=audioCtx.createMediaStreamDestination();mediaSrcNode.connect(dest);
         dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
         audioNote="بالصوت الأصلي"+(musicClips.length?" (بلا موسيقى)":"");
@@ -289,7 +299,7 @@ $("mp4ExportBtn").onclick=async()=>{
     }
     if(cancelled)throw new Error("__cancelled");
     let recorder;try{recorder=new MediaRecorder(stream,{mimeType:mime,
-      videoBitsPerSecond:Math.min(12000000,Math.max(4000000,W*H*4)),audioBitsPerSecond:160000})}
+      videoBitsPerSecond:Math.min(6000000,Math.max(2500000,W*H*3)),audioBitsPerSecond:128000})}
     catch(e){throw new Error("تعذر بدء التسجيل في هاد الجهاز ⚠️")}
     const chunks=[];
     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
@@ -339,6 +349,7 @@ $("mp4ExportBtn").onclick=async()=>{
     stopTimelineAudio();
     if(hasVid)vid.pause();
     /* v0.1.24: المعاينة كترجع لحالة المسار من بعد التصدير (كتم/سرعة) */
+    if(mediaSrcNode&&audioCtx){try{mediaSrcNode.disconnect();mediaSrcNode.connect(audioCtx.destination)}catch(_){}}
     vid.playbackRate=1;vid.muted=vMuted;try{loadTimeline()}catch(e){}
     stream.getTracks().forEach(tr=>{try{tr.stop()}catch(e){}});
     if(cancelled)throw new Error("__cancelled");
@@ -366,11 +377,12 @@ $("mp4ExportBtn").onclick=async()=>{
     $("exportPreview").ondurationchange=()=>showInfo($("exportPreview").duration);
     saveAsset(file,"فيديو").catch(()=>{});
     clearInterval(watchdog);exporting=false;overlay.style.display="none";
-    openMoreSheet();
+    if(!$("modal").classList.contains("on"))openMoreSheet();
     $("exportResult").scrollIntoView({behavior:"smooth",block:"center"});
     toast("تصدّر الفيديو بنجاح 🎬✅");
   }catch(e){
     clearInterval(watchdog);
+    if(mediaSrcNode&&audioCtx){try{mediaSrcNode.connect(audioCtx.destination)}catch(_){}}
     if(e&&e.message==="__cancelled"){
       exporting=false;overlay.style.display="none";toast("تلغى التصدير ✖");return}
     fail("⚠️ "+((e&&e.message)||e));
@@ -432,16 +444,15 @@ $("animApplyBtn").onclick=()=>{const presetName=(ANIM_PRESETS.find(a=>a[1]===ani
  const layerName=($(animLayer)||{}).dataset?$(animLayer).dataset.layer:animLayer;
  runGeneration("تحريك «"+layerName+"» — "+presetName,["كنفصل الطبقات","كنركّب الحركة","كنضبط المدة والنعومة","كنحفظ في مركز الأصول","اللمسات الأخيرة"],async()=>{
   ensureProject();const dur=+$("animDur").value;
-  const tr=current.tracks[Math.min(3,current.tracks.length-1)];
   const animData={layer:layerName,preset:presetName,duration:dur,delay:+$("animDelay").value,easing:$("animEase").value,path:animPreset==="path"?animPath:[]};
   const lbl=(presetName+": "+layerName).slice(0,42);
-  tr.clips.push({label:("✨ "+lbl).slice(0,42),sec:Math.max(1,Math.round(dur)),anim:animData});
-  const r=addOwnTrack("🪄","تحريك",lbl,Math.max(1,Math.round(dur)),{anim:animData,kind:"effect"});previewAnim();toast("تطبقات الحركة وبانت في التايملاين ✨");return r})};
+  const r=addClip(3,lbl,Math.max(1,Math.round(dur)),"🪄","تحريك",{anim:animData,kind:"effect"});
+  previewAnim();toast("تطبقات الحركة وبانت في التايملاين ✨");return r})};
 
 /* ===== فصل الطبقات عبر Google Gemini (BYOK) ===== */
 let gemAbort=null;
 function blobToB64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)})}
-function localLayersFallback(msg){$("geminiLayersInfo").textContent="⚠️ "+msg+" — بقات الطبقات المحلية (خلفية/صورة/عنوان/شارة/شخصية) وتقدر تحركها عادي.";toast(msg+" — الطبقات المحلية خدامة")}
+function localLayersFallback(msg){$("geminiLayersInfo").textContent="⚠️ "+msg+" — بقات الطبقات المحلية (خلفية/صورة/عنوان/شارة/شخصية) وتقدر تحركها عادي.";toast(msg+" — الطبقات المحلية خدامة",5500)}
 function showGeminiLayers(parts){
  document.querySelectorAll(".gemLayer").forEach(e=>e.remove());
  ["layerBg","layerImg","layerTitle","layerBadge","layerChar"].forEach(id=>{const e=$(id);if(e)e.style.display="none"});
@@ -452,18 +463,20 @@ function showGeminiLayers(parts){
   img.src="data:"+(part.mime||"image/png")+";base64,"+part.data;
   img.addEventListener("click",e=>{if(animDrawing)return;e.stopPropagation();animSel(img.id)});
   /* جرّ الطبقة بصباعك */
-  img.addEventListener("pointerdown",e=>{if(animDrawing)return;animSel(img.id);img.setPointerCapture(e.pointerId);
+  img.addEventListener("pointerdown",e=>{if(animDrawing)return;animSel(img.id);
+   try{img.setPointerCapture(e.pointerId)}catch(_){}
    const st=$("animStage").getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
    const cur=img.dataset.off?img.dataset.off.split(",").map(Number):[0,0];
-   const mv=ev=>{const dx=cur[0]+(ev.clientX-sx)/st.width*100,dy=cur[1]+(ev.clientY-sy)/st.height*100;
+   const mv=ev=>{const dx=cur[0]+(ev.clientX-sx)/Math.max(1,st.width)*100,dy=cur[1]+(ev.clientY-sy)/Math.max(1,st.height)*100;
     img.dataset.off=dx+","+dy;img.style.transform="translate("+dx+"%,"+dy+"%)"};
-   const up=()=>{img.removeEventListener("pointermove",mv);img.removeEventListener("pointerup",up)};
-   img.addEventListener("pointermove",mv);img.addEventListener("pointerup",up)});
+   const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up)};
+   window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up)});
   $("animStage").appendChild(img);
   const chip=document.createElement("button");chip.className="chip";chip.dataset.layer=img.id;chip.textContent="🪄 "+img.dataset.layer;
   chip.onclick=()=>animSel(img.id);$("animLayers").appendChild(chip);
   /* حفظ في مركز الأصول */
-  try{const bin=atob(part.data),arr=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);
+  try{const cleanB64=String(part.data||"").replace(/^data:[^;]+;base64,/,"");
+   const bin=atob(cleanB64),arr=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);
    saveAsset(new File([arr],"طبقة-gemini-"+(i+1)+".png",{type:part.mime||"image/png"}),"صورة")}catch(e){}
  });
  animSel("gemLayer"+(parts.length>1?1:0));
@@ -472,13 +485,20 @@ $("geminiLayersBtn").onclick=async()=>{
  if(!animImgBlob)return toast("اختار صورة أولاً 🖼️");
  const cfg=(typeof keys!=="undefined"&&keys.image)||{};
  if(!cfg.key)return localLayersFallback("ما كاينش مفتاح قسم الصور في مركز المفاتيح");
+ if(navigator.onLine===false)return localLayersFallback("📡 ما كاينش إنترنت — تحقق من الاتصال");
  const model=(cfg.model||"").trim()||"gemini-nano-banana-3";
- let pct=1;const t0=Date.now();gemAbort=new AbortController();
+ let pct=1,timedOut=false,dropped=false;const t0=Date.now();gemAbort=new AbortController();
+ const onOffline=()=>{dropped=true;try{gemAbort.abort()}catch(e){}};
+ window.addEventListener("offline",onOffline);
+ const reqTm=setTimeout(()=>{timedOut=true;try{gemAbort.abort()}catch(e){}},45000);
+ $("genCancel").textContent="✖ إلغاء العملية";
  $("genOverlay").style.display="flex";
- const render=st=>{$("genPct").textContent=pct+"%";$("genFill").style.width=pct+"%";
+ const render=st=>{const el=Math.round((Date.now()-t0)/1000);
+  $("genPct").textContent=pct+"%";$("genFill").style.width=pct+"%";
   $("genStage").textContent="فصل الطبقات عبر Google Gemini — "+st;
-  $("genMeta").textContent="النموذج: "+model+" • "+Math.round((Date.now()-t0)/1000)+" ثانية • المفتاح كيبقى في هاتفك"};
- render("كنجهز الصورة"); 
+  const slow=(el>=8&&pct<95)?" • 🐢 الإنترنت بطيء — تقدر تلغي ولا تنتظر":"";
+  $("genMeta").textContent="النموذج: "+model+" • "+el+" ثانية"+slow};
+ render("كنجهز الصورة");
  const tick=setInterval(()=>{pct=Math.min(92,pct+Math.ceil(Math.random()*5));render(pct<35?"كنصيفط الصورة لـGemini":pct<70?"Gemini كيفصل الخلفية والعناصر":"كنركّب الطبقات الشفافة")},600);
  $("genCancel").onclick=()=>{if(gemAbort)gemAbort.abort()};
  try{
@@ -502,7 +522,9 @@ $("geminiLayersBtn").onclick=async()=>{
    addOwnTrack("🪄","فصل طبقات","Gemini: "+parts.length+" طبقة",4,{layers:parts.length,model});
    toast("وجدات "+parts.length+" طبقة 🪄")},500);
  }catch(e){clearInterval(tick);$("genOverlay").style.display="none";
-  localLayersFallback(e.name==="AbortError"?"تلغات العملية":"النموذج/المفتاح ما جاوبش ("+e.message+")")}
+  const reason=dropped||navigator.onLine===false?"انقطع الاتصال بالإنترنت":timedOut?"الإنترنت بطيء بزاف (انتهت المهلة)":e.name==="AbortError"?"تلغات العملية":"النموذج/المفتاح ما جاوبش ("+e.message+")";
+  localLayersFallback(reason)}
+ finally{clearTimeout(reqTm);window.removeEventListener("offline",onOffline)}
 };
 animSel("layerTitle");
 /* فتح الميزة من المجموعة كيمرر لقسم التحريك */

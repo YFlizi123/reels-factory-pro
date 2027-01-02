@@ -190,29 +190,50 @@ function revealClip(ti){
 function addOwnTrack(icon,name,label,sec=4,extra){
   ensureProject();
   current.tracks.forEach(tr=>{tr.applied=false;tr.clips.forEach(c=>delete c._new)});
+  const cleanLabel=String(label||"").replace(/\s+/g," ").trim();
   const clip=Object.assign({id:"c"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
-    icon,name,label:(icon+" "+label).slice(0,64),sec:Math.max(1,+sec||4),_new:true},extra||{});
+    icon,name,label:(icon+" "+cleanLabel).slice(0,64),sec:Math.max(1,+sec||4),_new:true},extra||{});
   const track={name:icon+" "+name,cls:"t"+(1+current.tracks.length%5),own:true,applied:true,clips:[clip]};
   current.tracks.push(track);
   const ti=current.tracks.length-1;selClip=[ti,0];
   saveProjects();loadTimeline();
   const el=document.querySelector('[data-track="'+ti+'"]');
-  if(!el||!el.textContent.includes(clip.label.slice(0,18)))
+  const needle=clip.label.slice(0,18).replace(/\s+/g," ");
+  if(!el||!el.textContent.replace(/\s+/g," ").includes(needle))
     throw new Error("المقطع ما بانش في التايملاين");
   revealClip(ti);
   return {trackIndex:ti,clip,track};
 }
 function addClip(track,label,sec=4,icon,name,extra){
   ensureProject();
-  const base=current.tracks[Math.min(track,current.tracks.length-1)];
-  if(base)base.clips.push(Object.assign({label:String(label).slice(0,64),sec},extra||{}));
-  return addOwnTrack(icon||"✨",name||"خاصية",label,sec,extra);
+  const ti=Math.max(0,Math.min(track,current.tracks.length-1));
+  const base=current.tracks[ti];
+  if(!base)return addOwnTrack(icon||"✨",name||"خاصية",label,sec,extra);
+  current.tracks.forEach(tr=>{tr.applied=false;tr.clips.forEach(c=>delete c._new)});
+  const cleanLabel=String(label||"").replace(/\s+/g," ").trim();
+  const ic=icon||"✨";
+  const displayLabel=cleanLabel.startsWith(ic)?cleanLabel.slice(0,64):(ic+" "+cleanLabel).slice(0,64);
+  const clip=Object.assign({
+    id:"c"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+    icon:ic,name:name||"خاصية",label:displayLabel,
+    sec:Math.max(0.5,+sec||4),_new:true
+  },extra||{});
+  base.clips.push(clip);
+  base.applied=true;
+  base.hidden=false;
+  const ci=base.clips.length-1;
+  selClip=[ti,ci];
+  saveProjects();loadTimeline();
+  revealClip(ti);
+  return {trackIndex:ti,clip,track:base};
 }
 async function analyzeSilence(){
   if(!mainVideoFile)return null;
+  if(mainVideoFile.size&&mainVideoFile.size>80*1024*1024)return null;
+  let ctx=null;
   try{
     const buf=await mainVideoFile.arrayBuffer();
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
     const audio=await ctx.decodeAudioData(buf.slice(0));
     const ch=audio.getChannelData(0),sr=audio.sampleRate,win=Math.floor(sr*0.25);
     const silent=[];let start=null;
@@ -225,8 +246,9 @@ async function analyzeSilence(){
       else{if(start!==null&&t-start>=0.6)silent.push([+start.toFixed(1),+t.toFixed(1)]);start=null}
     }
     if(start!==null&&audio.duration-start>=0.6)silent.push([+start.toFixed(1),+audio.duration.toFixed(1)]);
-    ctx.close();return silent;
+    return silent;
   }catch(e){return null}
+  finally{if(ctx){try{await ctx.close()}catch(e){}}}
 }
 function openCut(action){
   const v=$("preview"),dur=v.duration||0,cur=v.currentTime||0;
@@ -289,12 +311,33 @@ function shortcutAction(sc,action,label){
       try{
         const assetId=await saveAsset(f,action==="importCaption"?"مؤثر":"صوت");
         if(action==="importCaption"){
-          const text=(await f.text()).slice(0,500);
-          addClip(sc.track,"كابشن: "+f.name,5,sc.icon,sc.name,{kind:"caption",text,assetId});
-          setPreviewCaption(text.split(/\n/).filter(x=>x&&!/^\d+$/.test(x)&&!x.includes("-->"))[0]||f.name);
+          const raw=await f.text();
+          const blocks=raw.replace(/\r/g,"").split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+          const parseSrtT=s=>{const m=String(s).match(/(\d+):(\d+):(\d+)[,.](\d+)/);return m?(+m[1]*3600+ +m[2]*60+ +m[3]+ +m[4]/1000):0};
+          let added=0,firstTxt="";
+          blocks.slice(0,30).forEach(blk=>{
+            const lines=blk.split("\n").map(x=>x.trim()).filter(Boolean);
+            const tIdx=lines.findIndex(x=>x.includes("-->"));
+            if(tIdx<0)return;
+            const [s1,s2]=lines[tIdx].split("-->");
+            const start=Math.round(parseSrtT(s1)*10)/10,end=Math.round(parseSrtT(s2)*10)/10;
+            const txt=lines.slice(tIdx+1).join(" ").trim();
+            if(!txt)return;
+            if(!firstTxt)firstTxt=txt;
+            addClip(sc.track,txt.slice(0,48),Math.max(0.5,end-start),sc.icon,sc.name,{kind:"caption",text:txt,start,assetId});
+            added++;
+          });
+          if(!added){
+            const text=raw.slice(0,500).trim()||f.name;
+            addClip(sc.track,text.slice(0,48),5,sc.icon,sc.name,{kind:"caption",text,assetId});
+            firstTxt=text.split(/\n/).filter(x=>x&&!/^\d+$/.test(x)&&!x.includes("-->"))[0]||f.name;
+          }
+          setPreviewCaption(firstTxt);
         }else{
-          const dur=await new Promise(res=>{const a=new Audio(URL.createObjectURL(f));
-            a.onloadedmetadata=()=>res(Math.max(1,Math.round(a.duration||5)));a.onerror=()=>res(5)});
+          const tmpUrl=URL.createObjectURL(f);
+          const dur=await new Promise(res=>{const a=new Audio(tmpUrl);
+            const fin=v=>{try{URL.revokeObjectURL(tmpUrl)}catch(e){}res(v)};
+            a.onloadedmetadata=()=>fin(Math.max(1,Math.round(a.duration||5)));a.onerror=()=>fin(5)});
           const r=addClip(sc.track,"صوت: "+f.name,dur,sc.icon,sc.name,{kind:"audio",assetId,volume:.9});
           await playClipAudio(r.clip);
         }
@@ -313,8 +356,10 @@ function shortcutAction(sc,action,label){
   setTimeout(()=>{const t=$("scText");if(t)try{t.focus({preventScroll:true})}catch(e){t.focus()}},120);
   $("scApply").onclick=()=>{
     const txt=($("scText").value||"").trim(),sec=Math.max(1,+$("scSec").value||5);
-    const clipLabel=(sc.name+(txt?": "+txt:"")).slice(0,64);
-    const section=sc.id==="music"?(label.includes("تعليق")?"voice":"music")
+    const clipLabel=txt||sc.name;
+    const isVoiceMenu=sc.id==="voice"||label.includes("تعليق");
+    const section=isVoiceMenu?"voice"
+      :sc.id==="music"?"music"
       :sc.id==="caption"||sc.id==="text"?"text"
       :action==="textImage"?"image":"video";
     if(isAI){try{requireAI(section)}catch(e){toast("⚠️ "+e.message);return}}
@@ -327,15 +372,15 @@ function shortcutAction(sc,action,label){
         try{await playClipAudio(r.clip)}catch(e){}
         toast("Gemini اختار المزاج وتولدات الموسيقى 🎵");return r;
       }
-      if(isAI&&sc.id==="music"&&label.includes("تعليق")){
+      if(isAI&&isVoiceMenu){
         if(!txt)throw new Error("اكتب نص التعليق الصوتي أولاً");
         const v=await geminiVoice(txt);
-        const r=addOwnTrack("🎙️","تعليق صوتي","Gemini: "+txt,sec,{kind:"audio",assetId:v.assetId,text:txt,model:v.model,volume:.95});
+        const r=addClip(5,"Gemini: "+txt,sec,"🎙️","تعليق صوتي",{kind:"audio",assetId:v.assetId,text:txt,model:v.model,volume:.95});
         try{await playClipAudio(r.clip)}catch(e){}
         toast("تولد التعليق بصوت Gemini 🎙️");return r;
       }
-      if(sc.id==="music"){
-        const r=addClip(sc.track,"خفض الموسيقى تحت الصوت",sec,"🔉","صوت",{kind:"ducking",amount:70});
+      if((sc.id==="music"||sc.id==="voice")&&label.includes("خفض")){
+        const r=addClip(4,"خفض الموسيقى تحت الصوت",sec,"🔉","موسيقى",{kind:"ducking",amount:70});
         timelineAudioClips().forEach(c=>{if(c.kind==="music")c.volume=.22});saveProjects();loadTimeline();
         toast("تطبق الخفض على موسيقى التايملاين 🔉");return r;
       }
@@ -358,7 +403,7 @@ function shortcutAction(sc,action,label){
           ?"صنع كابشن قصير بالدارجة المغربية من هاد النص، سطر واحد، بلا هاشتاغات:\n"
           :"اقترح عنوان/نص شاشة قصير بالدارجة المغربية، سطر واحد، على حساب هاد الكابشن:\n")+src);
         const line=out.text.split(/\n/).filter(Boolean)[0].slice(0,120);
-        const r=addClip(sc.track,(sc.id==="caption"?"كابشن Gemini: ":"نص Gemini: ")+line,sec,sc.icon,sc.name,{kind:sc.id==="caption"?"caption":"text",text:line,model:out.model});
+        const r=addClip(sc.track,line,sec,sc.icon,sc.name,{kind:sc.id==="caption"?"caption":"text",text:line,model:out.model});
         setPreviewCaption(line);toast("صنع Gemini النص وتزاد للتايملاين 🤖");return r;
       }
       const kind=sc.id==="caption"?"caption":sc.id==="text"?"text":"feature";

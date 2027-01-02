@@ -196,9 +196,10 @@ function contextAction(act){
     const start=+c.start||0;
     const off=Math.round((splitCutTime(c)-start)*10)/10;
     const second={...c,sec:Math.max(0.5,Math.round(((c.sec||2)-off)*10)/10),
-      start:Math.round((start+off)*10)/10,trimStart:Math.round(((+c.trimStart||0)+off)*10)/10,_new:true};
-    c.sec=Math.max(0.5,off);
+      start:Math.round((start+off)*10)/10,trimStart:Math.round(((+c.trimStart||0)+off)*10)/10,_trimmed:true,_new:true};
+    c.sec=Math.max(0.5,off);c._trimmed=true;
     clips.splice(ci+1,0,second);selClip=[ti,ci+1];
+    if(ti===0)normalizeVideoStarts();
     saveProjects();loadTimeline();
     toast("تقسم المقطع لجوج عند "+off+"ث ✂️");return}
 }
@@ -338,9 +339,9 @@ function loadTimeline(){
     else if(tr.name.includes("فيديو"))$("preview").style.opacity="";
     saveProjects();loadTimeline();toast(tr.hidden?"تخفى المسار 🙈":"بان المسار 👁️")});
   document.querySelectorAll("[data-track-mute]").forEach(b=>b.onclick=e=>{e.stopPropagation();
-    const tr=current.tracks[+b.dataset.trackMute];tr.muted=!tr.muted;
+    const ti=+b.dataset.trackMute,tr=current.tracks[ti];tr.muted=!tr.muted;
     if(tr.muted)stopTimelineAudio();
-    if(tr.name.includes("فيديو"))$("preview").muted=!!tr.muted;
+    if(ti===0||tr.name.includes("فيديو"))$("preview").muted=!!tr.muted;
     saveProjects();loadTimeline();toast(tr.muted?"تكتم صوت المسار 🔇":"رجع صوت المسار 🔊")});
   document.querySelectorAll("[data-clip]").forEach(el=>el.onclick=ev=>{
     if(Date.now()<suppressClipClickUntil)return;
@@ -354,7 +355,13 @@ function loadTimeline(){
     loadTimeline()});
   document.querySelectorAll("[data-clip]").forEach(el=>bindClipDrag(el));
   renderStrip();renderContextBar();
-  document.querySelectorAll("[data-addclip]").forEach(b=>b.onclick=()=>{current.tracks[+b.dataset.addclip].clips.push({label:"مقطع جديد",sec:3,_new:true});saveProjects();loadTimeline()});
+  const trackKinds=["feature","caption","text","effect","music","audio"];
+  document.querySelectorAll("[data-addclip]").forEach(b=>b.onclick=()=>{
+    const ti=+b.dataset.addclip;
+    if(ti===0){$("mainVideo").click();return}
+    const kind=trackKinds[ti]||"feature";
+    current.tracks[ti].clips.push({label:"مقطع جديد",sec:3,kind,text:kind==="caption"||kind==="text"?"مقطع جديد":undefined,_new:true});
+    saveProjects();loadTimeline()});
 }
 function setPreviewCaption(text){
   const el=$("previewCaption");if(!el)return;

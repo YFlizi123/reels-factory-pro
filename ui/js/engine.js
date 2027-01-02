@@ -127,12 +127,14 @@ async function showPreviewFrame(v,gen){
   /* v0.1.24: ملفات بلا مدة معلنة (WebM من MediaRecorder، تسجيلات ناقصة) كتقرا
      duration=Infinity فالمعاينة عمرها ما كانت كتعلن «واجد» وكتطلع التحذير —
      Chromium كيحسب المدة الحقيقية إلا قلبنا لوقت خيالي؛ من بعد كنرجعو للبداية */
+  let probingDuration=false;
   v.addEventListener("durationchange",()=>{
-    if(!v.src||!mainVideoFile||isFinite(v.duration))return;
-    const onTU=()=>{if(!isFinite(v.duration))return;v.removeEventListener("timeupdate",onTU);
+    if(!v.src||!mainVideoFile||isFinite(v.duration)||probingDuration)return;
+    probingDuration=true;
+    const onTU=()=>{if(!isFinite(v.duration))return;probingDuration=false;v.removeEventListener("timeupdate",onTU);
       if(v.paused&&v.currentTime>0.5)try{v.currentTime=0}catch(e){}};
     v.addEventListener("timeupdate",onTU);
-    try{v.currentTime=1e101}catch(e){v.removeEventListener("timeupdate",onTU)}});
+    try{v.currentTime=1e101}catch(e){probingDuration=false;v.removeEventListener("timeupdate",onTU)}});
   v.addEventListener("loadeddata",()=>showPreviewFrame(v,previewGen));
   v.addEventListener("canplay",()=>{previewStatusReady(v);if(v.paused)capturePoster(v)});
   v.addEventListener("play",()=>{$("previewPoster").style.display="none";previewStatusReady(v)});
@@ -280,16 +282,18 @@ async function engineConvert(path,knownInfo){
        كنبقاو على رابط الأصول للمعاينة فقط */
     let attached=false;
     if(url){
+      let tm=null;
       try{
-        const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),25000);
+        const ctrl=new AbortController();tm=setTimeout(()=>ctrl.abort(),25000);
         const resp=await fetch(url,{signal:ctrl.signal});
         if(!resp.ok)throw new Error("HTTP "+resp.status);
-        const blob=await resp.blob();clearTimeout(tm);
+        const blob=await resp.blob();
         if(blob&&blob.size>1024){
           const name=("فيديو محول "+new Date().toLocaleTimeString("ar-MA")+".mp4").replace(/[:/]/g,"-");
           attached=(await setMainVideo(new File([blob],name,{type:"video/mp4"}),false,true))===true;
         }
       }catch(e){/* كنبقاو على رابط الأصول للمعاينة */}
+      finally{if(tm)clearTimeout(tm)}
     }
     if(!attached){
       previewReady=false;previewAttemptList=[];previewAttemptIdx=0;
@@ -402,12 +406,8 @@ async function setMainVideo(file,save=true,fromEngine=false){
   ensureProject();
   const vt=current.tracks[0];
   if(vt){vt.hidden=false;vt.muted=false; /* استيراد جديد كيبان وكيتصنت، ولو تخفى قبل */
-    if(!vt.clips.some(c=>c.kind==="mainVideo")){
-      vt.clips=[{label:"🎞️ "+(file.name||"فيديو رئيسي"),sec:5,kind:"mainVideo",_new:true}];
-    }else{
-      const mv=vt.clips.find(c=>c.kind==="mainVideo");
-      mv.label="🎞️ "+(file.name||"فيديو رئيسي");delete mv._trimmed;mv.trimStart=0;mv.start=0;
-    }
+    vt.clips=[{label:"🎞️ "+(file.name||"فيديو رئيسي"),sec:5,kind:"mainVideo",trimStart:0,start:0,_new:true}];
+    selClip=[0,0];previewClipIdx=0;
     saveProjects();loadTimeline();}
   const sniffed=await sniffContainer(file);
   if(gen!==previewGen)return;
@@ -451,11 +451,17 @@ function renderStrip(){
     bindClipDrag(el)});
   $("stripAdd").onclick=()=>openShortcut(SHORTCUTS.find(x=>x.id==="files"));
   const se=$("stripEmpty");if(se)se.onclick=()=>openShortcut(SHORTCUTS.find(x=>x.id==="files"));
-  const total=Math.max(4,clips.reduce((a,c)=>a+c.sec,0));
-  let r="";for(let t=0;t<=total;t+=2){const pct=total?t/total*100:0;r+='<span style="right:'+pct+'%">'+fmtT(t)+'</span><i style="right:'+pct+'%"></i>'}
+  const total=Math.max(4,clips.reduce((a,c)=>a+(+c.sec||0)/(c.speed||1),0));
+  const lastT=Math.floor(total/2)*2;
+  let r="";for(let t=0;t<=total;t+=2){const pct=total?t/total*100:0;
+    const cls=t===0?"t-first":(t===lastT?"t-last":"");
+    r+='<span class="'+cls+'" style="right:'+pct+'%">'+fmtT(t)+'</span><i style="right:'+pct+'%"></i>'}
   $("ruler").innerHTML=r+'<i class="ph" id="rulerHead" style="right:0%"></i>';
 }
-function syncPlayhead(){const v=$("preview");const d=v.duration||0;const pct=d?Math.min(1,v.currentTime/d):0;
+function syncPlayhead(){const v=$("preview");
+  const projD=projectDurationSec();
+  const d=(projD>0&&videoClipsInOrder().length)?projD:(v.duration||0);
+  const pct=d?Math.min(1,Math.max(0,(v.currentTime||0)/d)):0;
   $("playhead").style.right="calc(10px + "+(pct*88)+"%)";
   const rh=$("rulerHead");if(rh)rh.style.right=(pct*100)+"%";
   const tl=$("tlPlayhead");if(tl)tl.style.right=(pct*100)+"%";
